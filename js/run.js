@@ -1,0 +1,301 @@
+// 肉鸽关卡管理模块
+// 参考文档：docs/design/11-实现清单与配置表.md
+
+import { config } from './config.js';
+import { randomJoker, createJoker } from './joker/index.js';
+import { startBossFight, endBossFight } from './boss.js';
+
+// 道具定义（简化版）
+export const ITEM_DEFINITIONS = {
+  // 消耗品
+  bomb: {
+    id: 'bomb',
+    name: '方块炸弹',
+    type: 'consumable',
+    rarity: 'common',
+    description: '消除 3x3 范围内的方块'
+  },
+  rowClear: {
+    id: 'rowClear',
+    name: '行消除器',
+    type: 'consumable',
+    rarity: 'uncommon',
+    description: '消除一行'
+  },
+  timeStop: {
+    id: 'timeStop',
+    name: '时间停止',
+    type: 'consumable',
+    rarity: 'uncommon',
+    description: '停止时间 10 秒'
+  },
+  preview: {
+    id: 'preview',
+    name: '预览扩展',
+    type: 'consumable',
+    rarity: 'common',
+    description: '显示下 3 个方块'
+  },
+  // 被动
+  slotExpand: {
+    id: 'slotExpand',
+    name: '卡槽扩展',
+    type: 'passive',
+    rarity: 'uncommon',
+    description: '增加 1 个小丑卡槽'
+  },
+  coinBag: {
+    id: 'coinBag',
+    name: '金币袋',
+    type: 'passive',
+    rarity: 'common',
+    description: '初始 +20 金币'
+  },
+  comboEngine: {
+    id: 'comboEngine',
+    name: '连击引擎',
+    type: 'passive',
+    rarity: 'uncommon',
+    description: '连击倍率 +0.2'
+  },
+  hardDrop: {
+    id: 'hardDrop',
+    name: '硬降专家',
+    type: 'passive',
+    rarity: 'common',
+    description: '硬降每格 +2 分'
+  },
+  // 主动
+  swap: {
+    id: 'swap',
+    name: '方块交换器',
+    type: 'active',
+    rarity: 'common',
+    description: '交换当前方块和下一个'
+  },
+  rewind: {
+    id: 'rewind',
+    name: '时间倒流',
+    type: 'active',
+    rarity: 'uncommon',
+    description: '回到上一步'
+  }
+};
+
+/**
+ * 创建奖励池（3 选 1）
+ */
+export function createRewardPool(state) {
+  const rewards = [];
+  
+  // 随机生成 3 个奖励
+  for (let i = 0; i < 3; i++) {
+    const rewardType = Math.random() < 0.7 ? 'joker' : 'item';
+    
+    if (rewardType === 'joker') {
+      const joker = randomJoker();
+      rewards.push({
+        type: 'joker',
+        data: joker,
+        displayName: joker.name,
+        description: joker.description
+      });
+    } else {
+      const itemKeys = Object.keys(ITEM_DEFINITIONS);
+      const randomItemKey = itemKeys[Math.floor(Math.random() * itemKeys.length)];
+      const item = ITEM_DEFINITIONS[randomItemKey];
+      rewards.push({
+        type: 'item',
+        data: { ...item, instanceId: `${randomItemKey}_${Date.now()}_${Math.random()}` },
+        displayName: item.name,
+        description: item.description
+      });
+    }
+  }
+  
+  return rewards;
+}
+
+/**
+ * 应用奖励到状态
+ */
+export function applyReward(state, reward) {
+  if (reward.type === 'joker') {
+    if (state.jokers.length < state.maxJokerSlots) {
+      state.jokers.push(reward.data);
+      return { success: true, message: `获得小丑卡：${reward.data.name}` };
+    } else {
+      return { success: false, message: '卡槽已满！' };
+    }
+  } else if (reward.type === 'item') {
+    if (!state.items) state.items = [];
+    state.items.push(reward.data);
+    
+    // 立即生效的被动效果
+    if (reward.data.type === 'passive') {
+      if (reward.data.id === 'slotExpand') {
+        state.maxJokerSlots += 1;
+      } else if (reward.data.id === 'coinBag') {
+        state.gold += 20;
+      }
+    }
+    
+    return { success: true, message: `获得道具：${reward.data.name}` };
+  }
+  return { success: false, message: '未知奖励类型' };
+}
+
+/**
+ * 检查关卡是否完成
+ */
+export function checkLevelComplete(state) {
+  return state.score >= state.levelTarget;
+}
+
+/**
+ * 进入下一关
+ */
+export function nextLevel(state) {
+  state.runDepth += 1;
+  state.score = 0;
+  
+  // 检查是否是 Boss 关（第 4 关）
+  if (state.runDepth === 4) {
+    // Boss 战
+    state.boss = startBossFight(state);
+  } else {
+    // 普通关卡
+    state.boss = null;
+    if (state.runDepth <= 4) {
+      state.levelTarget = config.level.targets[state.runDepth];
+    } else {
+      // 超过 4 关后，目标分数递增
+      state.levelTarget = state.levelTarget + 2000;
+    }
+  }
+  
+  // 清空棋盘
+  state.board = Array(20).fill(null).map(() => Array(10).fill(null));
+  
+  // 重置连击和 B2B
+  state.combo = 0;
+  state.btb = false;
+  
+  return state;
+}
+
+/**
+ * 关卡失败处理
+ */
+export function levelFail(state) {
+  state.lives -= 1;
+  
+  if (state.lives <= 0) {
+    return { gameOver: true, message: '游戏结束！' };
+  }
+  
+  // 重置当前关卡
+  state.board = Array(20).fill(null).map(() => Array(10).fill(null));
+  state.score = 0;
+  state.combo = 0;
+  state.btb = false;
+  
+  return { gameOver: false, message: `剩余生命：${state.lives}` };
+}
+
+/**
+ * 商店购买（简化版）
+ */
+export function buyItem(state, item) {
+  const itemCost = item.rarity === 'uncommon' ? 50 : 30;
+  
+  if (state.gold < itemCost) {
+    return { success: false, message: '金币不足！' };
+  }
+  
+  state.gold -= itemCost;
+  
+  if (!state.items) state.items = [];
+  state.items.push(item);
+  
+  // 立即生效的被动效果
+  if (item.type === 'passive') {
+    if (item.id === 'slotExpand') {
+      state.maxJokerSlots += 1;
+    } else if (item.id === 'coinBag') {
+      state.gold += 20; // 实际净赚 -10
+    }
+  }
+  
+  return { success: true, message: `购买成功：${item.name}` };
+}
+
+/**
+ * 使用消耗品道具
+ */
+export function useConsumable(state, itemIndex) {
+  if (!state.items || !state.items[itemIndex]) {
+    return { success: false, message: '无效道具' };
+  }
+  
+  const item = state.items[itemIndex];
+  
+  if (item.type !== 'consumable') {
+    return { success: false, message: '不是消耗品' };
+  }
+  
+  // 根据道具类型生效
+  switch (item.id) {
+    case 'bomb':
+      // 消除棋盘底部 3x3 区域
+      for (let r = ROWS - 3; r < ROWS; r++) {
+        for (let c = 3; c < 6; c++) {
+          state.board[r][c] = null;
+        }
+      }
+      break;
+    case 'rowClear':
+      // 消除最满的一行
+      let maxFilledRow = -1;
+      let maxFilledCount = 0;
+      for (let r = 0; r < ROWS; r++) {
+        const filledCount = state.board[r].filter(c => c !== null).length;
+        if (filledCount > maxFilledCount) {
+          maxFilledCount = filledCount;
+          maxFilledRow = r;
+        }
+      }
+      if (maxFilledRow >= 0) {
+        state.board.splice(maxFilledRow, 1);
+        state.board.unshift(Array(10).fill(null));
+      }
+      break;
+    case 'timeStop':
+      // 暂时减慢下落速度（简化处理：直接加分）
+      state.score += 500;
+      break;
+    case 'preview':
+      // 显示更多预览（简化处理：直接加分）
+      state.score += 300;
+      break;
+  }
+  
+  // 消耗道具
+  state.items.splice(itemIndex, 1);
+  
+  return { success: true, message: `使用了：${item.name}` };
+}
+
+// 需要 ROWS 常量
+const ROWS = 20;
+
+export default {
+  createRewardPool,
+  applyReward,
+  checkLevelComplete,
+  nextLevel,
+  levelFail,
+  buyItem,
+  useConsumable,
+  ITEM_DEFINITIONS
+};

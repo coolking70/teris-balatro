@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>俄罗斯方块基础原型</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="game-container">
+    <div class="game-board">
+      <canvas id="gameCanvas" width="300" height="600"></canvas>
+      <div id="animationOverlay" class="animation-overlay"></div>
+      <div class="game-over" id="gameOver">
+        <h2>游戏结束</h2>
+        <p>最终得分：<span id="finalScore">0</span></p>
+        <p>到达关卡：<span id="finalDepth">1</span></p>
+        <button id="restartBtn" class="primary-btn">重新开始</button>
+      </div>
+      
+      <!-- 奖励选择界面 -->
+      <div class="reward-screen" id="rewardScreen" style="display: none;">
+        <h2>关卡完成！</h2>
+        <p>当前得分：<span id="rewardScore">0</span> / 目标：<span id="rewardTarget">0</span></p>
+        <p>选择一个奖励：</p>
+        <div class="reward-options" id="rewardOptions">
+          <!-- 动态生成 -->
+        </div>
+      </div>
+      
+      <!-- 商店界面 -->
+      <div class="shop-screen" id="shopScreen" style="display: none;">
+        <h2>商店</h2>
+        <p>当前金币：<span id="shopGold">0</span></p>
+        <div class="shop-items" id="shopItems">
+          <!-- 动态生成 -->
+        </div>
+        <button id="shopContinueBtn" class="primary-btn">继续</button>
+      </div>
+      
+      <!-- 关卡失败界面 -->
+      <div class="level-fail" id="levelFail" style="display: none;">
+        <h2>关卡失败</h2>
+        <p>剩余生命：<span id="failLives">3</span></p>
+        <button id="failContinueBtn" class="primary-btn">重试</button>
+      </div>
+    </div>
+    <div class="side-panel">
+      <div class="panel-box">
+        <h3>暂留</h3>
+        <canvas id="holdCanvas" width="120" height="120"></canvas>
+      </div>
+      <div class="panel-box">
+        <h3>下一个</h3>
+        <canvas id="nextCanvas" width="120" height="120"></canvas>
+      </div>
+      <div class="panel-box">
+        <h3>统计</h3>
+        <div class="stat-item">
+          <span class="stat-label">得分</span>
+          <span class="stat-value" id="score">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">等级</span>
+          <span class="stat-value" id="level">1</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">消除行数</span>
+          <span class="stat-value" id="lines">0</span>
+        </div>
+      </div>
+      <div class="panel-box">
+        <h3>关卡</h3>
+        <div class="stat-item">
+          <span class="stat-label">生命</span>
+          <span class="stat-value" id="lives">3</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">金币</span>
+          <span class="stat-value" id="gold">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">目标</span>
+          <span class="stat-value" id="target">3000</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">关卡</span>
+          <span class="stat-value" id="runDepth">1</span>
+        </div>
+      </div>
+      <div class="panel-box">
+        <h3>道具栏</h3>
+        <div class="item-slots" id="itemSlots">
+          <!-- 动态生成道具槽 -->
+        </div>
+        <div class="item-hint" id="itemHint">按 1-5 使用道具</div>
+      </div>
+      <div class="panel-box">
+        <h3>控制</h3>
+        <div class="controls">
+          <kbd>←</kbd> <kbd>→</kbd> <kbd>A</kbd> <kbd>D</kbd> 移动<br>
+          <kbd>↑</kbd> <kbd>W</kbd> 顺时针旋转<br>
+          <kbd>Z</kbd> 逆时针旋转<br>
+          <kbd>↓</kbd> <kbd>S</kbd> 加速下落<br>
+          <kbd>空格</kbd> 直接掉落<br>
+          <kbd>C</kbd> 暂留方块<br>
+          <kbd>P</kbd> 暂停<br>
+          <kbd>1-5</kbd> 使用道具
+        </div>
+      </div>
+      <button id="startBtn" class="primary-btn">开始游戏</button>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
