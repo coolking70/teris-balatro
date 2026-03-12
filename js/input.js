@@ -1,3 +1,5 @@
+import { playSound } from './audio.js';
+
 const INPUT_KEYS = new Set([
   'ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp',
   'a', 'A', 'd', 'D', 's', 'S', 'w', 'W', 'z', 'Z', 'c', 'C',
@@ -36,36 +38,48 @@ export function attachInputHandlers({
       case 'a':
       case 'A':
         onMoveLeft();
+        playSound('move');
         break;
       case 'ArrowRight':
       case 'd':
       case 'D':
         onMoveRight();
+        playSound('move');
         break;
       case 'ArrowDown':
       case 's':
       case 'S':
         onSoftDrop();
+        playSound('move');
         break;
       case 'ArrowUp':
       case 'w':
       case 'W':
         onRotate();
+        playSound('rotate');
         break;
       case 'z':
       case 'Z':
         onRotateReverse();
+        playSound('rotate');
         break;
       case ' ':
         onHardDrop();
+        playSound('drop');
         break;
       case 'c':
       case 'C':
         onHold();
+        playSound('hold');
         break;
       case 'p':
       case 'P':
         onTogglePause();
+        if (state.isPaused) {
+          playSound('resume');
+        } else {
+          playSound('pause');
+        }
         break;
       case '1':
       case '2':

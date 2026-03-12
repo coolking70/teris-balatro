@@ -3,7 +3,8 @@
 
 import { config } from './config.js';
 import { randomJoker, createJoker } from './joker/index.js';
-import { startBossFight, endBossFight } from './boss.js';
+import { startBossFight, endBossFight, randomBossType } from './boss.js';
+import { getDifficultyMultiplier } from './main.js';
 
 // 道具定义（简化版）
 export const ITEM_DEFINITIONS = {
@@ -159,18 +160,32 @@ export function nextLevel(state) {
   state.runDepth += 1;
   state.score = 0;
   
+  // 获取难度倍率
+  const multiplier = getDifficultyMultiplier ? getDifficultyMultiplier() : 1;
+  
   // 检查是否是 Boss 关（第 4 关）
   if (state.runDepth === 4) {
-    // Boss 战
-    state.boss = startBossFight(state);
+    // Boss 战 - 随机选择Boss
+    const bossResult = startBossFight(state);
+    state.boss = bossResult.boss;
+    // 应用难度倍率到Boss HP
+    state.boss.maxHp = Math.floor(state.boss.maxHp * multiplier);
+    state.boss.hp = state.boss.maxHp;
+    state.levelTarget = state.boss.maxHp;
+    console.log(bossResult.message);
   } else {
+    // 非Boss关，隐藏Boss面板
+    const bossPanel = document.getElementById('bossPanel');
+    if (bossPanel) {
+      bossPanel.style.display = 'none';
+    }
     // 普通关卡
     state.boss = null;
     if (state.runDepth <= 4) {
-      state.levelTarget = config.level.targets[state.runDepth];
+      state.levelTarget = Math.floor(config.level.targets[state.runDepth] * multiplier);
     } else {
       // 超过 4 关后，目标分数递增
-      state.levelTarget = state.levelTarget + 2000;
+      state.levelTarget = Math.floor((state.levelTarget + 2000) * multiplier);
     }
   }
   

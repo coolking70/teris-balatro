@@ -1,8 +1,8 @@
 import { BLOCK_SIZE, NEXT_BLOCK_SIZE, COLS, ROWS } from './constants.js';
 import { getGhostY } from './board.js';
-import { config } from './config.js';
+import { ITEM_DEFINITIONS } from './item.js';
 
-const ITEMS = config.items;
+const ITEMS = ITEM_DEFINITIONS;
 
 
 function drawBlock(ctx, x, y, color, size = BLOCK_SIZE) {
@@ -232,6 +232,58 @@ export function createRenderer({ canvas, nextCanvas, holdCanvas }) {
     }
   }
 
+  // 小丑卡槽渲染
+  function renderJokerSlots(state) {
+    const container = document.getElementById('jokerSlots');
+    const countEl = document.getElementById('jokerSlotsCount');
+    if (!container) return;
+
+    container.innerHTML = '';
+
+    // 更新数量显示
+    if (countEl) {
+      countEl.textContent = `${state.jokers.length}/${state.maxJokerSlots}`;
+    }
+
+    // 显示所有卡槽（包括空的）
+    for (let i = 0; i < state.maxJokerSlots; i++) {
+      const slot = document.createElement('div');
+      slot.className = 'joker-slot';
+
+      const joker = state.jokers[i];
+      if (joker) {
+        // 获取小丑卡的图标（根据稀有度）
+        const rarityIcons = {
+          common: '🃏',
+          uncommon: '🎴',
+          rare: '🃟',
+          legendary: '👑'
+        };
+        const icon = rarityIcons[joker.rarity] || '🃏';
+        
+        slot.innerHTML = `
+          <div class="joker-icon">${icon}</div>
+          <div class="joker-info">
+            <div class="joker-name">${joker.name}</div>
+            <div class="joker-desc">${joker.description}</div>
+          </div>
+          ${joker.level > 1 ? `<div class="joker-level">Lv.${joker.level}</div>` : ''}
+        `;
+      } else {
+        slot.classList.add('empty');
+        slot.innerHTML = `
+          <div class="joker-icon">⬜</div>
+          <div class="joker-info">
+            <div class="joker-name">空卡槽</div>
+            <div class="joker-desc">通关获得小丑卡</div>
+          </div>
+        `;
+      }
+
+      container.appendChild(slot);
+    }
+  }
+
   return {
     draw,
     drawBoard,
@@ -244,6 +296,7 @@ export function createRenderer({ canvas, nextCanvas, holdCanvas }) {
     hideGameOver,
     renderItemSlots,
     showItemEffectToast,
-    animateItemUse
+    animateItemUse,
+    renderJokerSlots
   };
 }

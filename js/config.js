@@ -72,10 +72,41 @@ export const config = {
 
   // Boss 配置
   boss: {
+    // 方块巨人 - 物理攻击型
     golem: {
+      name: '方块巨人',
+      description: '由无数方块组成的巨大怪物，擅长物理攻击',
       hp: 9000,
       skillMs: 20000,
-      skills: ['rockStrike', 'gravityField']
+      skills: ['rockStrike', 'gravityField', 'quake', 'timeWarp'],
+      theme: '#8B4513'
+    },
+    // 时间法师 - 时间操控型
+    chronomancer: {
+      name: '时间法师',
+      description: '掌控时间流速的神秘法师，能扭曲游戏节奏',
+      hp: 10000,
+      skillMs: 18000,
+      skills: ['timeFreeze', 'timeAccelerate', 'rewind', 'paradox'],
+      theme: '#4B0082'
+    },
+    // 空间扭曲者 - 空间操控型
+    warper: {
+      name: '空间扭曲者',
+      description: '能扭曲空间的异界生物，改变棋盘形态',
+      hp: 11000,
+      skillMs: 22000,
+      skills: ['teleport', 'mirror', 'shrink', 'gravityShift'],
+      theme: '#2E8B57'
+    },
+    // 方块吞噬者 - 贪婪型
+    devourer: {
+      name: '方块吞噬者',
+      description: '贪婪的怪物，吞噬方块来恢复生命',
+      hp: 8000,
+      skillMs: 15000,
+      skills: ['devour', 'regenerate', 'hunger', 'corruption'],
+      theme: '#8B0000'
     }
   },
 

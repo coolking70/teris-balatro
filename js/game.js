@@ -2,14 +2,16 @@ import { LOCK_DELAY } from './constants.js';
 import { resetState, createInitialState } from './state.js';
 import { Piece, randomPiece, resetSevenBag } from './piece.js';
 import { collision, clearLines, placePiece } from './board.js';
-import { updateBoss, checkBossDefeated, endBossFight } from './boss.js';
+import { updateBoss, checkBossDefeated, endBossFight, startBossFight } from './boss.js';
+import { playSound } from './audio.js';
 
-export function createGame({ renderer, nextPieceFactory = randomPiece, resetPieceSource = resetSevenBag, onLevelComplete = null, animationManager = null }) {
+export function createGame({ renderer, nextPieceFactory = randomPiece, resetPieceSource = resetSevenBag, onLevelComplete = null, animationManager = null, onBossSkill = null }) {
   const state = createInitialState();
   let rafId = null;
   let lastTime = 0;
   let isPausedExternally = false; // 外部暂停（奖励界面等）
   let levelCompleteCallback = onLevelComplete;
+  let bossSkillCallback = onBossSkill;
 
   function isOnGround() {
     return collision(state, state.currentPiece, 0, 1);
@@ -28,9 +30,34 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
 
   function performLock() {
     placePiece(state, state.currentPiece);
+    playSound('lock');
+    
     const result = clearLines(state, state.currentPiece);
     if (result.linesCleared > 0) {
       renderer.updateStats(state);
+      
+      // 播放消行音效
+      playSound('clear', { lines: result.linesCleared });
+      
+      // 播放连击音效
+      if (state.combo > 0) {
+        playSound('combo', { combo: state.combo });
+      }
+      
+      // 播放 B2B 音效
+      if (state.btb) {
+        playSound('btb');
+      }
+      
+      // 播放 T-Spin 音效
+      if (result.tSpinType !== 'none') {
+        playSound('tspin');
+      }
+      
+      // 播放 Perfect Clear 音效
+      if (result.isPerfectClear) {
+        playSound('perfectClear');
+      }
       
       // 播放消行动画
       if (animationManager) {
@@ -66,7 +93,9 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
   function updateLock(ms) {
     if (!state.isLocking) return;
     state.lockElapsed += ms;
-    if (state.lockElapsed >= LOCK_DELAY) {
+    // 应用锁定延迟倍率（Boss技能影响）
+    const lockDelayMultiplier = state.lockDelayMultiplier || 1;
+    if (state.lockElapsed >= LOCK_DELAY * lockDelayMultiplier) {
       performLock();
     }
   }
@@ -109,15 +138,13 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
       const skillResult = updateBoss(state.boss, ms, state);
       if (skillResult) {
         console.log('Boss 技能:', skillResult);
-        // 处理技能效果
-        if (skillResult.dropInterval) {
-          const originalInterval = state.dropInterval;
-          state.dropInterval = skillResult.dropInterval;
-          // 技能持续后恢复（简化处理：10 秒后恢复）
-          setTimeout(() => {
-            state.dropInterval = originalInterval;
-          }, skillResult.duration || 10000);
+        playSound('skill');
+        // 触发Boss技能回调（用于UI显示）
+        if (bossSkillCallback) {
+          bossSkillCallback(skillResult);
         }
+        // 处理技能效果
+        handleBossSkillEffects(skillResult);
       }
     }
     
@@ -161,6 +188,7 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
   function gameOver() {
     state.isGameOver = true;
     stopLoop();
+    playSound('gameOver');
     renderer.showGameOver(state);
   }
 
@@ -175,6 +203,7 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
     renderer.drawNextPiece(state);
     renderer.drawHoldPiece(state);
     renderer.renderItemSlots(state);
+    renderer.renderJokerSlots(state);
     renderer.draw(state);
 
     startLoop();
@@ -284,6 +313,59 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
   
   function setOnLevelComplete(callback) {
     levelCompleteCallback = callback;
+  }
+
+  /**
+   * 处理Boss技能效果
+   */
+  function handleBossSkillEffects(skillResult) {
+    if (!skillResult) return;
+
+    // 处理下落速度变化
+    if (skillResult.dropInterval) {
+      const originalInterval = state.dropInterval;
+      state.dropInterval = skillResult.dropInterval;
+      // 技能持续后恢复
+      setTimeout(() => {
+        state.dropInterval = originalInterval;
+      }, skillResult.duration || 10000);
+    }
+
+    // 处理传送效果
+    if (skillResult.teleportX !== undefined && state.currentPiece) {
+      state.currentPiece.x = skillResult.teleportX;
+    }
+
+    // 处理震动效果（随机移动）
+    if (skillResult.dx !== undefined && state.currentPiece) {
+      const newX = state.currentPiece.x + skillResult.dx;
+      if (newX >= 0 && newX < 10 - state.currentPiece.shape[0].length) {
+        state.currentPiece.x = newX;
+      }
+    }
+
+    // 处理时间冻结（暂停当前方块）
+    if (skillResult.freezePiece) {
+      state.isPaused = true;
+      setTimeout(() => {
+        state.isPaused = false;
+      }, skillResult.duration || 5000);
+    }
+
+    // 处理锁定延迟变化
+    if (skillResult.lockDelayMultiplier) {
+      // 锁定延迟在 updateLock 中使用，这里可以添加状态标记
+      state.lockDelayMultiplier = skillResult.lockDelayMultiplier;
+      setTimeout(() => {
+        state.lockDelayMultiplier = 1;
+      }, skillResult.duration || 8000);
+    }
+
+    // 处理下一个方块变化
+    if (skillResult.changeNextPiece) {
+      state.nextPiece = nextPieceFactory();
+      renderer.drawNextPiece(state);
+    }
   }
 
   return {

@@ -57,6 +57,8 @@ export function createRunManager(game, renderer) {
     const result = applyReward(state, currentRewardPool[index]);
     
     if (result.success) {
+      // 更新小丑卡槽显示
+      renderer.renderJokerSlots(state);
       // 显示商店
       showShop();
     } else {
@@ -136,6 +138,20 @@ export function createRunManager(game, renderer) {
     
     // 更新 UI
     renderer.updateStats(state);
+    
+    // 如果是Boss关，显示Boss面板
+    if (state.boss && state.boss.isActive) {
+      const bossPanel = document.getElementById('bossPanel');
+      if (bossPanel) {
+        bossPanel.style.display = 'block';
+        // 更新Boss信息
+        document.getElementById('bossName').textContent = state.boss.name;
+        document.getElementById('bossName').style.color = state.boss.theme || '#e74c3c';
+        const hpPercent = (state.boss.hp / state.boss.maxHp) * 100;
+        document.getElementById('bossHpFill').style.width = `${hpPercent}%`;
+        document.getElementById('bossHpText').textContent = `${state.boss.hp} / ${state.boss.maxHp}`;
+      }
+    }
     
     // 重新开始游戏循环
     game.resume();

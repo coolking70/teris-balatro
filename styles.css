@@ -11,66 +11,471 @@ body {
   min-height: 100vh;
   background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  overflow: hidden;
 }
 
-.game-container {
+/* ==================== 开始菜单 ==================== */
+.start-menu {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
   display: flex;
-  gap: 30px;
-  padding: 30px;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 20px;
-  backdrop-filter: blur(10px);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f0f23 100%);
+  z-index: 1000;
 }
 
-.game-board {
-  position: relative;
+.menu-content {
+  text-align: center;
+  padding: 60px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 30px;
+  backdrop-filter: blur(20px);
+  border: 2px solid rgba(74, 158, 255, 0.2);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.game-title {
+  font-size: 48px;
+  font-weight: bold;
+  background: linear-gradient(135deg, #4a9eff 0%, #9b59b6 50%, #e74c3c 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 10px;
+  text-shadow: 0 0 30px rgba(74, 158, 255, 0.5);
+}
+
+.game-subtitle {
+  font-size: 20px;
+  color: #888;
+  margin-bottom: 50px;
+  letter-spacing: 5px;
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-bottom: 40px;
+}
+
+.menu-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  padding: 20px 50px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 2px solid rgba(74, 158, 255, 0.3);
+  border-radius: 15px;
+  color: #fff;
+  font-size: 20px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  min-width: 300px;
+}
+
+.menu-btn:hover {
+  background: rgba(74, 158, 255, 0.2);
+  border-color: #4a9eff;
+  transform: translateY(-3px);
+  box-shadow: 0 10px 30px rgba(74, 158, 255, 0.3);
+}
+
+.menu-btn.primary {
+  background: linear-gradient(135deg, rgba(74, 158, 255, 0.3) 0%, rgba(0, 102, 204, 0.3) 100%);
+  border-color: #4a9eff;
+}
+
+.menu-btn.primary:hover {
+  background: linear-gradient(135deg, rgba(74, 158, 255, 0.5) 0%, rgba(0, 102, 204, 0.5) 100%);
+}
+
+.menu-btn.danger {
+  background: linear-gradient(135deg, rgba(231, 76, 60, 0.3) 0%, rgba(192, 57, 43, 0.3) 100%);
+  border-color: #e74c3c;
+}
+
+.menu-btn.danger:hover {
+  background: linear-gradient(135deg, rgba(231, 76, 60, 0.5) 0%, rgba(192, 57, 43, 0.5) 100%);
+}
+
+.menu-btn .btn-icon {
+  font-size: 28px;
+}
+
+.menu-footer {
+  color: #666;
+  font-size: 14px;
+}
+
+/* ==================== Boss选择界面 ==================== */
+.boss-select-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+  z-index: 999;
+}
+
+.boss-select-content {
+  text-align: center;
+  padding: 40px;
+  max-width: 800px;
+  width: 90%;
+}
+
+.boss-select-content h2 {
+  font-size: 36px;
+  color: #4a9eff;
+  margin-bottom: 30px;
+}
+
+.boss-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.boss-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  border-radius: 15px;
+  padding: 25px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-align: left;
+}
+
+.boss-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.boss-card.golem:hover {
+  border-color: #8B4513;
+  box-shadow: 0 10px 30px rgba(139, 69, 19, 0.3);
+}
+
+.boss-card.chronomancer:hover {
+  border-color: #4B0082;
+  box-shadow: 0 10px 30px rgba(75, 0, 130, 0.3);
+}
+
+.boss-card.warper:hover {
+  border-color: #2E8B57;
+  box-shadow: 0 10px 30px rgba(46, 139, 87, 0.3);
+}
+
+.boss-card.devourer:hover {
+  border-color: #8B0000;
+  box-shadow: 0 10px 30px rgba(139, 0, 0, 0.3);
+}
+
+.boss-card-header {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.boss-card-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+}
+
+.boss-card.golem .boss-card-icon { background: rgba(139, 69, 19, 0.3); }
+.boss-card.chronomancer .boss-card-icon { background: rgba(75, 0, 130, 0.3); }
+.boss-card.warper .boss-card-icon { background: rgba(46, 139, 87, 0.3); }
+.boss-card.devourer .boss-card-icon { background: rgba(139, 0, 0, 0.3); }
+
+.boss-card-name {
+  font-size: 24px;
+  font-weight: bold;
+  color: #fff;
+}
+
+.boss-card-hp {
+  font-size: 14px;
+  color: #e74c3c;
+}
+
+.boss-card-desc {
+  color: #888;
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 15px;
+}
+
+.boss-card-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.boss-skill-tag {
+  background: rgba(255, 255, 255, 0.1);
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  color: #aaa;
+}
+
+/* ==================== 游戏主界面 - 浮动面板布局 ==================== */
+.game-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* 游戏区域 - 居中固定 */
+.game-board-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 1;
 }
 
 #gameCanvas {
   border: 4px solid #4a9eff;
   border-radius: 10px;
   background: #0a0a1a;
-  box-shadow: 0 0 20px rgba(74, 158, 255, 0.3);
+  box-shadow: 0 0 30px rgba(74, 158, 255, 0.4);
+  max-width: calc(100vw - 100px);
+  max-height: calc(100vh - 100px);
+  width: auto;
+  height: auto;
 }
 
-.side-panel {
+/* 浮动面板容器 */
+.floating-panels {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* 浮动面板基础样式 */
+.floating-panel {
+  position: absolute;
+  background: rgba(30, 30, 50, 0.95);
+  border: 2px solid rgba(74, 158, 255, 0.4);
+  border-radius: 12px;
+  min-width: 160px;
+  min-height: 80px;
+  max-width: 400px;
+  max-height: 600px;
+  pointer-events: auto;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  min-width: 200px;
+  transition: box-shadow 0.2s, border-color 0.2s;
+  user-select: none;
 }
 
-.panel-box {
-  background: rgba(255, 255, 255, 0.1);
-  padding: 20px;
-  border-radius: 15px;
-  border: 2px solid rgba(74, 158, 255, 0.3);
+.floating-panel:hover {
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.6);
+  border-color: rgba(74, 158, 255, 0.6);
 }
 
-.panel-box h3 {
+.floating-panel.dragging {
+  opacity: 0.9;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+  z-index: 1000;
+}
+
+.floating-panel.resizing {
+  z-index: 1000;
+}
+
+/* 面板头部 */
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: rgba(74, 158, 255, 0.15);
+  border-bottom: 1px solid rgba(74, 158, 255, 0.2);
+  border-radius: 10px 10px 0 0;
+  cursor: move;
+}
+
+.panel-title {
   color: #4a9eff;
-  margin-bottom: 15px;
-  font-size: 18px;
+  font-size: 14px;
+  font-weight: bold;
   text-transform: uppercase;
-  letter-spacing: 2px;
+  letter-spacing: 1px;
+}
+
+.panel-controls {
+  display: flex;
+  gap: 5px;
+}
+
+.panel-btn {
+  width: 24px;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  color: #888;
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.panel-btn:hover {
+  background: rgba(74, 158, 255, 0.3);
+  border-color: #4a9eff;
+  color: #4a9eff;
+}
+
+/* 面板内容 */
+.panel-content {
+  flex: 1;
+  padding: 12px;
+  overflow: auto;
+  min-height: 0;
+}
+
+/* 调整大小手柄 */
+.panel-resize-handle {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 20px;
+  height: 20px;
+  cursor: se-resize;
+  background: linear-gradient(135deg, transparent 50%, rgba(74, 158, 255, 0.5) 50%);
+  border-radius: 0 0 10px 0;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+
+.panel-resize-handle:hover {
+  opacity: 1;
+}
+
+/* 重置布局按钮 */
+.reset-layout-btn {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  padding: 10px 20px;
+  background: rgba(74, 158, 255, 0.2);
+  border: 2px solid rgba(74, 158, 255, 0.4);
+  border-radius: 8px;
+  color: #4a9eff;
+  font-size: 14px;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: all 0.2s;
+  z-index: 100;
+}
+
+.reset-layout-btn:hover {
+  background: rgba(74, 158, 255, 0.3);
+  border-color: #4a9eff;
+}
+
+/* 面板默认位置 - 5列网格布局 */
+/* 第1列 - 最左侧 */
+#panel-hold { left: 20px; top: 20px; width: 180px; }
+#panel-next { left: 20px; top: 200px; width: 180px; }
+
+/* 第2列 - 左侧 */
+#panel-stats { left: 220px; top: 20px; width: 180px; }
+#panel-level { left: 220px; top: 200px; width: 180px; }
+
+/* 第3列 - 中间（游戏区域两侧） */
+#panel-joker { left: 420px; top: 20px; width: 200px; height: 280px; }
+#panel-items { right: 420px; top: 20px; width: 200px; height: 280px; }
+
+/* 第4列 - 右侧 */
+#panel-controls { right: 220px; top: 20px; width: 200px; }
+#panel-game-controls { right: 220px; top: 320px; width: 180px; }
+
+/* 第5列 - 最右侧 */
+/* 预留空间，可根据需要添加更多面板 */
+
+/* 大屏幕 (>1600px) - 5列布局 */
+@media (min-width: 1600px) {
+  #panel-hold { left: 30px; top: 30px; width: 200px; }
+  #panel-next { left: 30px; top: 240px; width: 200px; }
+  #panel-stats { left: 260px; top: 30px; width: 200px; }
+  #panel-level { left: 260px; top: 240px; width: 200px; }
+  #panel-joker { left: 490px; top: 30px; width: 220px; height: 300px; }
+  #panel-items { right: 490px; top: 30px; width: 220px; height: 300px; }
+  #panel-controls { right: 260px; top: 30px; width: 200px; }
+  #panel-game-controls { right: 30px; top: 30px; width: 200px; }
+}
+
+/* 超大屏幕 (>1920px) - 更宽松的布局 */
+@media (min-width: 1920px) {
+  #panel-hold { left: 50px; top: 50px; width: 220px; }
+  #panel-next { left: 50px; top: 280px; width: 220px; }
+  #panel-stats { left: 300px; top: 50px; width: 220px; }
+  #panel-level { left: 300px; top: 280px; width: 220px; }
+  #panel-joker { left: 550px; top: 50px; width: 240px; height: 320px; }
+  #panel-items { right: 550px; top: 50px; width: 240px; height: 320px; }
+  #panel-controls { right: 300px; top: 50px; width: 220px; }
+  #panel-game-controls { right: 50px; top: 50px; width: 220px; }
+}
+
+/* 统计网格 */
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
 .stat-item {
   display: flex;
-  justify-content: space-between;
-  margin-bottom: 10px;
-  color: #fff;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
 }
 
 .stat-label {
   color: #888;
+  font-size: 11px;
+  margin-bottom: 2px;
 }
 
 .stat-value {
   color: #4a9eff;
   font-weight: bold;
-  font-size: 20px;
+  font-size: 16px;
 }
 
 #nextCanvas,
@@ -78,35 +483,53 @@ body {
   background: #0a0a1a;
   border-radius: 8px;
   border: 2px solid rgba(74, 158, 255, 0.3);
+  width: 100%;
+  height: auto;
 }
 
-.controls {
+/* 控制面板 */
+.controls-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   color: #888;
-  font-size: 14px;
-  line-height: 1.8;
+  font-size: 12px;
 }
 
-.controls kbd {
+.control-row kbd {
   background: rgba(74, 158, 255, 0.2);
-  padding: 2px 8px;
+  padding: 3px 6px;
   border-radius: 4px;
   color: #4a9eff;
   font-family: monospace;
+  font-size: 11px;
+  min-width: 24px;
+  text-align: center;
 }
 
-.primary-btn {
+/* 按钮样式 */
+.primary-btn, .secondary-btn {
   width: 100%;
-  padding: 15px;
-  background: linear-gradient(135deg, #4a9eff 0%, #0066cc 100%);
+  padding: 10px;
   border: none;
-  border-radius: 10px;
-  color: white;
-  font-size: 18px;
+  border-radius: 8px;
+  font-size: 14px;
   font-weight: bold;
   cursor: pointer;
   text-transform: uppercase;
-  letter-spacing: 2px;
-  transition: transform 0.2s, box-shadow 0.2s;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+}
+
+.primary-btn {
+  background: linear-gradient(135deg, #4a9eff 0%, #0066cc 100%);
+  color: white;
 }
 
 .primary-btn:hover {
@@ -114,21 +537,127 @@ body {
   box-shadow: 0 5px 20px rgba(74, 158, 255, 0.4);
 }
 
-.primary-btn:active {
-  transform: translateY(0);
+.secondary-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  color: #fff;
+  margin-top: 8px;
 }
 
+.secondary-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: #4a9eff;
+}
+
+/* ==================== Boss面板 ==================== */
+.boss-panel {
+  position: absolute;
+  top: -80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.95);
+  border: 2px solid #e74c3c;
+  border-radius: 15px;
+  padding: 15px 25px;
+  min-width: 280px;
+  box-shadow: 0 0 30px rgba(231, 76, 60, 0.3);
+}
+
+.boss-info {
+  text-align: center;
+}
+
+.boss-name {
+  font-size: 20px;
+  font-weight: bold;
+  color: #e74c3c;
+  margin-bottom: 10px;
+  text-shadow: 0 0 10px rgba(231, 76, 60, 0.5);
+}
+
+.boss-hp-bar {
+  width: 100%;
+  height: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.boss-hp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #e74c3c 0%, #c0392b 100%);
+  border-radius: 6px;
+  transition: width 0.5s ease;
+  box-shadow: 0 0 10px rgba(231, 76, 60, 0.5);
+}
+
+.boss-hp-text {
+  font-size: 14px;
+  color: #888;
+}
+
+/* ==================== Boss技能特效 ==================== */
+.boss-skill-effect {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(0, 0, 0, 0.95);
+  border: 3px solid #e74c3c;
+  border-radius: 20px;
+  padding: 30px 50px;
+  text-align: center;
+  z-index: 50;
+  animation: skillPopup 0.5s ease;
+  box-shadow: 0 0 50px rgba(231, 76, 60, 0.5);
+}
+
+@keyframes skillPopup {
+  0% {
+    transform: translate(-50%, -50%) scale(0.5);
+    opacity: 0;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+}
+
+.skill-icon {
+  font-size: 60px;
+  margin-bottom: 15px;
+  animation: skillIconPulse 1s ease infinite;
+}
+
+@keyframes skillIconPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+}
+
+.skill-text {
+  font-size: 24px;
+  font-weight: bold;
+  color: #e74c3c;
+  text-shadow: 0 0 10px rgba(231, 76, 60, 0.5);
+}
+
+/* ==================== 游戏结束界面 ==================== */
 .game-over {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  background: rgba(0, 0, 0, 0.9);
+  background: rgba(0, 0, 0, 0.95);
   padding: 40px;
   border-radius: 20px;
   text-align: center;
-  display: none;
-  z-index: 10;
+  z-index: 100;
+  border: 2px solid #e74c3c;
+  min-width: 300px;
 }
 
 .game-over h2 {
@@ -139,17 +668,11 @@ body {
 
 .game-over p {
   color: #fff;
-  margin-bottom: 20px;
+  margin-bottom: 15px;
+  font-size: 18px;
 }
 
-#restartBtn {
-  width: auto;
-  padding: 10px 30px;
-  font-size: 16px;
-  border-radius: 8px;
-}
-
-/* 奖励选择界面 */
+/* ==================== 奖励选择界面 ==================== */
 .reward-screen,
 .shop-screen,
 .level-fail {
@@ -161,9 +684,11 @@ body {
   padding: 40px;
   border-radius: 20px;
   text-align: center;
-  display: none;
-  z-index: 10;
+  z-index: 100;
   min-width: 400px;
+  max-height: 80vh;
+  overflow-y: auto;
+  border: 2px solid #4a9eff;
 }
 
 .reward-screen h2,
@@ -237,7 +762,7 @@ body {
   color: #9b59b6;
 }
 
-/* 商店界面 */
+/* ==================== 商店界面 ==================== */
 .shop-items {
   display: flex;
   flex-direction: column;
@@ -301,7 +826,7 @@ body {
   font-size: 16px;
 }
 
-/* 关卡失败界面 */
+/* ==================== 关卡失败界面 ==================== */
 .level-fail h2 {
   color: #e74c3c;
 }
@@ -318,7 +843,89 @@ body {
   font-size: 16px;
 }
 
-/* 道具栏样式 */
+/* ==================== 小丑卡槽样式 ==================== */
+.joker-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.joker-slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: linear-gradient(135deg, rgba(155, 89, 182, 0.2) 0%, rgba(142, 68, 173, 0.1) 100%);
+  border: 1px solid rgba(155, 89, 182, 0.3);
+  border-radius: 8px;
+  transition: all 0.2s;
+}
+
+.joker-slot:hover {
+  background: linear-gradient(135deg, rgba(155, 89, 182, 0.3) 0%, rgba(142, 68, 173, 0.2) 100%);
+  border-color: rgba(155, 89, 182, 0.5);
+  transform: translateX(3px);
+}
+
+.joker-slot .joker-icon {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  background: rgba(155, 89, 182, 0.3);
+  border-radius: 6px;
+}
+
+.joker-slot .joker-info {
+  flex: 1;
+  text-align: left;
+  min-width: 0;
+}
+
+.joker-slot .joker-name {
+  color: #fff;
+  font-size: 12px;
+  font-weight: bold;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.joker-slot .joker-desc {
+  color: #aaa;
+  font-size: 9px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.joker-slot .joker-level {
+  color: #f1c40f;
+  font-weight: bold;
+  font-size: 10px;
+  background: rgba(241, 196, 15, 0.2);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.joker-slot.empty {
+  opacity: 0.4;
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.joker-slot.empty .joker-icon {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.joker-slot.empty .joker-name {
+  color: #666;
+  font-weight: normal;
+}
+
+/* ==================== 道具栏样式 ==================== */
 .item-slots {
   display: flex;
   flex-direction: column;
@@ -401,63 +1008,7 @@ body {
   margin-top: 8px;
 }
 
-/* 道具使用动画 */
-@keyframes itemUse {
-  0% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(1.1);
-    opacity: 0.8;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-.item-slot.using {
-  animation: itemUse 0.3s ease;
-}
-
-/* 道具效果提示 */
-.item-effect-toast {
-  position: fixed;
-  top: 20px;
-  right: 20px;
-  background: rgba(0, 0, 0, 0.9);
-  border: 2px solid #4a9eff;
-  border-radius: 10px;
-  padding: 15px 20px;
-  color: #fff;
-  z-index: 100;
-  animation: slideIn 0.3s ease;
-}
-
-@keyframes slideIn {
-  from {
-    transform: translateX(100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-.item-effect-toast .toast-title {
-  color: #4a9eff;
-  font-weight: bold;
-  margin-bottom: 5px;
-}
-
-.item-effect-toast .toast-desc {
-  color: #ccc;
-  font-size: 14px;
-}
-
-/* 动画覆盖层 */
+/* ==================== 动画覆盖层 ==================== */
 .animation-overlay {
   position: absolute;
   top: 0;
@@ -468,7 +1019,7 @@ body {
   z-index: 10;
 }
 
-/* 浮动文字 */
+/* ==================== 浮动文字 ==================== */
 .floating-text {
   position: absolute;
   left: 50%;
@@ -521,7 +1072,293 @@ body {
     opacity: 1;
   }
   100% {
-    transform: translate(-50%, -100%) scale(0.8);
+  transform: translate(-50%, -100%) scale(0.8);
     opacity: 0;
   }
+}
+
+/* ==================== 道具效果提示 ==================== */
+.item-effect-toast {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  background: rgba(0, 0, 0, 0.9);
+  border: 2px solid #4a9eff;
+  border-radius: 10px;
+  padding: 15px 20px;
+  color: #fff;
+  z-index: 100;
+  animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.item-effect-toast .toast-title {
+  color: #4a9eff;
+  font-weight: bold;
+  margin-bottom: 5px;
+}
+
+.item-effect-toast .toast-desc {
+  color: #ccc;
+  font-size: 14px;
+}
+
+/* ==================== 设置界面 ==================== */
+.settings-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+  z-index: 999;
+}
+
+.settings-content {
+  text-align: center;
+  padding: 40px;
+  max-width: 600px;
+  width: 90%;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 20px;
+  backdrop-filter: blur(20px);
+  border: 2px solid rgba(74, 158, 255, 0.2);
+}
+
+.settings-content h2 {
+  font-size: 36px;
+  color: #4a9eff;
+  margin-bottom: 30px;
+}
+
+.settings-section {
+  margin-bottom: 30px;
+  text-align: left;
+}
+
+.settings-section h3 {
+  color: #fff;
+  font-size: 20px;
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(74, 158, 255, 0.3);
+}
+
+.setting-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 15px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+}
+
+.setting-item label {
+  color: #ccc;
+  font-size: 16px;
+  min-width: 80px;
+}
+
+.setting-item input[type="range"] {
+  flex: 1;
+  height: 8px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: rgba(74, 158, 255, 0.2);
+  border-radius: 4px;
+  outline: none;
+}
+
+.setting-item input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  background: #4a9eff;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(74, 158, 255, 0.5);
+}
+
+.setting-item input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  background: #4a9eff;
+  border-radius: 50%;
+  cursor: pointer;
+  border: none;
+  box-shadow: 0 0 10px rgba(74, 158, 255, 0.5);
+}
+
+#volumeValue {
+  color: #4a9eff;
+  font-weight: bold;
+  min-width: 50px;
+  text-align: right;
+}
+
+.difficulty-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 15px;
+}
+
+.difficulty-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.difficulty-btn:hover {
+  background: rgba(74, 158, 255, 0.1);
+  border-color: rgba(74, 158, 255, 0.5);
+  transform: translateY(-3px);
+}
+
+.difficulty-btn.active {
+  background: rgba(74, 158, 255, 0.2);
+  border-color: #4a9eff;
+  box-shadow: 0 0 20px rgba(74, 158, 255, 0.3);
+}
+
+.difficulty-btn[data-difficulty="test"].active {
+  border-color: #95a5a6;
+  box-shadow: 0 0 20px rgba(149, 165, 166, 0.3);
+}
+
+.difficulty-btn[data-difficulty="novice"].active {
+  border-color: #2ecc71;
+  box-shadow: 0 0 20px rgba(46, 204, 113, 0.3);
+}
+
+.difficulty-btn[data-difficulty="hard"].active {
+  border-color: #e74c3c;
+  box-shadow: 0 0 20px rgba(231, 76, 60, 0.3);
+}
+
+.difficulty-name {
+  font-size: 20px;
+  font-weight: bold;
+  color: #fff;
+  margin-bottom: 5px;
+}
+
+.difficulty-desc {
+  font-size: 12px;
+  color: #888;
+}
+
+/* ==================== 响应式布局 ==================== */
+@media (max-width: 1200px) {
+  /* 中等屏幕 - 3列布局 */
+  #panel-hold { left: 10px; top: 10px; }
+  #panel-next { left: 10px; top: 180px; }
+  #panel-stats { left: 10px; top: 350px; }
+  #panel-level { right: 10px; top: 10px; }
+  #panel-joker { right: 10px; top: 150px; }
+  #panel-items { left: 10px; top: 520px; }
+  #panel-controls { right: 10px; top: 450px; }
+  #panel-game-controls { right: 10px; top: 320px; }
+}
+
+@media (max-width: 900px) {
+  /* 小屏幕 - 面板变小 */
+  .floating-panel {
+    min-width: 140px;
+  }
+  
+  #gameCanvas {
+    max-width: calc(100vw - 40px);
+    max-height: calc(100vh - 150px);
+  }
+}
+
+@media (max-width: 600px) {
+  .game-title {
+    font-size: 28px;
+  }
+  
+  .menu-content {
+    padding: 30px 20px;
+  }
+  
+  .menu-btn {
+    min-width: 200px;
+    padding: 12px 25px;
+    font-size: 16px;
+  }
+  
+  .boss-list {
+    grid-template-columns: 1fr;
+  }
+  
+  /* 手机竖屏 - 面板堆叠在底部 */
+  .floating-panels {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px;
+    height: auto;
+    pointer-events: auto;
+  }
+  
+  .floating-panel {
+    position: relative !important;
+    left: auto !important;
+    right: auto !important;
+    top: auto !important;
+    flex: 1;
+    min-width: 140px;
+    max-width: 200px;
+  }
+  
+  .game-board-center {
+    position: relative;
+    transform: none;
+    left: auto;
+    top: auto;
+    padding: 10px;
+  }
+  
+  .reset-layout-btn {
+    display: none;
+  }
+}
+
+/* 隐藏滚动条但保持功能 */
+.panel-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.panel-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.panel-content::-webkit-scrollbar-thumb {
+  background: rgba(74, 158, 255, 0.3);
+  border-radius: 3px;
+}
+
+.panel-content::-webkit-scrollbar-thumb:hover {
+  background: rgba(74, 158, 255, 0.5);
 }

@@ -1,6 +1,7 @@
 import { COLS, ROWS, BASE_DROP_INTERVAL } from './constants.js';
 import { resetSevenBag } from './piece.js';
 import { config } from './config.js';
+import { getDifficultyMultiplier } from './main.js';
 
 export function createBoard() {
   const board = [];
@@ -15,6 +16,9 @@ export function createBoard() {
 }
 
 export function createInitialState() {
+  // 获取难度倍率
+  const multiplier = getDifficultyMultiplier ? getDifficultyMultiplier() : 1;
+  
   return {
     board: createBoard(),
     currentPiece: null,
@@ -34,7 +38,7 @@ export function createInitialState() {
     combo: 0,                    // 连击数
     btb: false,                  // 背靠背状态
     lives: config.run.lives.start, // 生命值
-    levelTarget: config.level.targets[1], // 当前关卡目标分数
+    levelTarget: Math.floor(config.level.targets[1] * multiplier), // 当前关卡目标分数（应用难度倍率）
     gold: 0,                     // 金币
     runDepth: 1,                 // 当前关卡数（第几关）
     jokers: [],                  // 小丑卡数组

@@ -190,8 +190,10 @@ export const JOKER_DEFINITIONS = {
 
 /**
  * 创建小丑卡实例
+ * @param {string} jokerId - 小丑卡ID
+ * @param {number} level - 初始等级（默认1）
  */
-export function createJoker(jokerId) {
+export function createJoker(jokerId, level = 1) {
   const def = JOKER_DEFINITIONS[jokerId];
   if (!def) {
     console.warn(`Unknown joker: ${jokerId}`);
@@ -199,8 +201,91 @@ export function createJoker(jokerId) {
   }
   return {
     ...def,
-    instanceId: `${jokerId}_${Date.now()}_${Math.random()}`
+    instanceId: `${jokerId}_${Date.now()}_${Math.random()}`,
+    level: level
   };
+}
+
+/**
+ * 升级小丑卡
+ * @param {Object} joker - 小丑卡实例
+ * @returns {Object} 升级结果
+ */
+export function upgradeJoker(joker) {
+  if (!joker) return null;
+  
+  const maxLevel = 3;
+  if (joker.level >= maxLevel) {
+    return { success: false, message: '已达到最高等级' };
+  }
+  
+  joker.level += 1;
+  return { 
+    success: true, 
+    message: `${joker.name} 升级到 Lv.${joker.level}`,
+    newLevel: joker.level
+  };
+}
+
+/**
+ * 获取小丑卡升级成本
+ * @param {Object} joker - 小丑卡实例
+ * @returns {number} 升级所需金币
+ */
+export function getUpgradeCost(joker) {
+  if (!joker) return 0;
+  
+  const baseCost = {
+    common: 10,
+    uncommon: 20,
+    rare: 40
+  };
+  
+  const rarity = joker.rarity || 'common';
+  const levelMultiplier = joker.level || 1;
+  
+  return baseCost[rarity] * levelMultiplier;
+}
+
+/**
+ * 生成动态描述
+ * @param {Object} joker - 小丑卡实例
+ * @returns {string} 动态生成的描述
+ */
+export function generateDescription(joker) {
+  if (!joker) return '';
+  
+  const level = joker.level || 1;
+  const multiplier = 1 + (level - 1) * 0.5; // 每级提升50%
+  
+  switch (joker.id) {
+    case 'jester':
+      return `每次消行获得 +${Math.floor(100 * multiplier)} 分`;
+    case 'comboBoost':
+      return `连击时每层 +${(0.2 * multiplier).toFixed(1)} 倍率`;
+    case 'tetrisFocus':
+      return `四行消除（Tetris）时 +${(0.5 * multiplier).toFixed(1)} 倍率`;
+    case 'steadyGain':
+      return `关卡结束时 +${Math.floor(10 * multiplier)}% 总分`;
+    case 'comboThreshold':
+      return `连击≥3 时 +${(1 * multiplier).toFixed(1)} 倍率`;
+    case 'backToBack':
+      return `背靠背时 +${(0.5 * multiplier).toFixed(1)} 倍率`;
+    case 'perfectionist':
+      return `全清时 +${Math.floor(800 * multiplier)} 分`;
+    case 'iBlessing':
+      return `I 方块消行时 +${(0.5 * multiplier).toFixed(1)} 倍率`;
+    case 'tBlessing':
+      return `T 方块消行时 +${(0.5 * multiplier).toFixed(1)} 倍率`;
+    case 'jlBlessing':
+      return `J/L 方块消行时 +${(0.5 * multiplier).toFixed(1)} 倍率`;
+    case 'szBlessing':
+      return `S/Z 方块消行时 +${(0.5 * multiplier).toFixed(1)} 倍率`;
+    case 'miser':
+      return `每剩余 1 生命，关卡结束 +${Math.floor(5 * multiplier)} 金币`;
+    default:
+      return joker.description || '';
+  }
 }
 
 /**
@@ -275,6 +360,9 @@ export function calculateJokerEffect(jokers, context, level, state) {
 export default {
   JOKER_DEFINITIONS,
   createJoker,
+  upgradeJoker,
+  getUpgradeCost,
+  generateDescription,
   getAllJokerIds,
   getJokersByRarity,
   randomJoker,
