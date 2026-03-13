@@ -5,17 +5,51 @@ import { ITEM_DEFINITIONS } from './item.js';
 const ITEMS = ITEM_DEFINITIONS;
 
 
-function drawBlock(ctx, x, y, color, size = BLOCK_SIZE) {
+function drawBlock(ctx, x, y, color, size = BLOCK_SIZE, isGhost = false) {
+  if (isGhost) {
+    // 幽灵方块样式
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x * size + 1, y * size + 1, size - 3, size - 3);
+    ctx.fillStyle = color + '22';
+    ctx.fillRect(x * size + 2, y * size + 2, size - 4, size - 4);
+    return;
+  }
+
+  // 主色块
   ctx.fillStyle = color;
   ctx.fillRect(x * size, y * size, size - 1, size - 1);
 
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
-  ctx.fillRect(x * size, y * size, size - 1, 4);
-  ctx.fillRect(x * size, y * size, 4, size - 1);
+  // 高光效果
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+  ctx.fillRect(x * size, y * size, size - 1, 3);
+  ctx.fillRect(x * size, y * size, 3, size - 1);
 
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-  ctx.fillRect(x * size + size - 5, y * size, 4, size - 1);
-  ctx.fillRect(x * size, y * size + size - 5, size - 1, 4);
+  // 阴影效果
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+  ctx.fillRect(x * size + size - 4, y * size, 3, size - 1);
+  ctx.fillRect(x * size, y * size + size - 4, size - 1, 3);
+
+  // 内部高光点
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+  ctx.fillRect(x * size + 4, y * size + 4, 3, 3);
+}
+
+// 绘制带发光效果的方块
+function drawGlowingBlock(ctx, x, y, color, size = BLOCK_SIZE, glowIntensity = 0) {
+  // 发光效果
+  if (glowIntensity > 0) {
+    const gradient = ctx.createRadialGradient(
+      x * size + size / 2, y * size + size / 2, 0,
+      x * size + size / 2, y * size + size / 2, size
+    );
+    gradient.addColorStop(0, color + Math.floor(glowIntensity * 255).toString(16).padStart(2, '0'));
+    gradient.addColorStop(1, color + '00');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(x * size - size / 2, y * size - size / 2, size * 2, size * 2);
+  }
+
+  drawBlock(ctx, x, y, color, size);
 }
 
 export function createRenderer({ canvas, nextCanvas, holdCanvas }) {
@@ -66,21 +100,7 @@ export function createRenderer({ canvas, nextCanvas, holdCanvas }) {
     for (let r = 0; r < state.currentPiece.shape.length; r++) {
       for (let c = 0; c < state.currentPiece.shape[r].length; c++) {
         if (state.currentPiece.shape[r][c]) {
-          ctx.strokeStyle = state.currentPiece.color;
-          ctx.lineWidth = 2;
-          ctx.strokeRect(
-            (state.currentPiece.x + c) * BLOCK_SIZE,
-            (ghostY + r) * BLOCK_SIZE,
-            BLOCK_SIZE - 1,
-            BLOCK_SIZE - 1
-          );
-          ctx.fillStyle = state.currentPiece.color + '33';
-          ctx.fillRect(
-            (state.currentPiece.x + c) * BLOCK_SIZE,
-            (ghostY + r) * BLOCK_SIZE,
-            BLOCK_SIZE - 1,
-            BLOCK_SIZE - 1
-          );
+          drawBlock(ctx, state.currentPiece.x + c, ghostY + r, state.currentPiece.color, BLOCK_SIZE, true);
         }
       }
     }
@@ -124,18 +144,64 @@ export function createRenderer({ canvas, nextCanvas, holdCanvas }) {
   }
 
   function updateStats(state) {
-    scoreEl.textContent = state.score;
+    // 更新分数（带动画效果）
+    const currentScore = parseInt(scoreEl.textContent) || 0;
+    if (currentScore !== state.score) {
+      animateNumber(scoreEl, currentScore, state.score, 500);
+    }
+    
     levelEl.textContent = state.level;
     linesEl.textContent = state.lines;
+    
     // 任务 1.3: 新增 Roguelike 字段显示
     const livesEl = document.getElementById('lives');
     const goldEl = document.getElementById('gold');
     const targetEl = document.getElementById('target');
     const runDepthEl = document.getElementById('runDepth');
-    if (livesEl) livesEl.textContent = state.lives;
-    if (goldEl) goldEl.textContent = state.gold;
-    if (targetEl) targetEl.textContent = state.levelTarget;
+    const comboEl = document.getElementById('combo');
+    const btbEl = document.getElementById('btb');
+    
+    if (livesEl) {
+      livesEl.textContent = '❤️'.repeat(state.lives) + '🖤'.repeat(Math.max(0, 3 - state.lives));
+    }
+    if (goldEl) {
+      const currentGold = parseInt(goldEl.textContent) || 0;
+      if (currentGold !== state.gold) {
+        animateNumber(goldEl, currentGold, state.gold, 300);
+      }
+    }
+    if (targetEl) targetEl.textContent = state.levelTarget.toLocaleString();
     if (runDepthEl) runDepthEl.textContent = state.runDepth;
+    
+    // 更新连击和B2B显示
+    if (comboEl) {
+      comboEl.textContent = state.combo > 0 ? `🔥${state.combo}` : '-';
+      comboEl.classList.toggle('active', state.combo > 0);
+    }
+    if (btbEl) {
+      btbEl.textContent = state.btb ? '⚡B2B' : '-';
+      btbEl.classList.toggle('active', state.btb);
+    }
+  }
+
+  // 数字动画
+  function animateNumber(element, from, to, duration) {
+    const startTime = performance.now();
+    const diff = to - from;
+    
+    function update(currentTime) {
+      const elapsed = currentTime - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const easeProgress = 1 - Math.pow(1 - progress, 3); // easeOutCubic
+      const current = Math.round(from + diff * easeProgress);
+      element.textContent = current.toLocaleString();
+      
+      if (progress < 1) {
+        requestAnimationFrame(update);
+      }
+    }
+    
+    requestAnimationFrame(update);
   }
 
   function draw(state) {
@@ -232,57 +298,82 @@ export function createRenderer({ canvas, nextCanvas, holdCanvas }) {
     }
   }
 
-  // 小丑卡槽渲染
-  function renderJokerSlots(state) {
-    const container = document.getElementById('jokerSlots');
-    const countEl = document.getElementById('jokerSlotsCount');
-    if (!container) return;
+    // 小丑卡槽渲染
+    function renderJokerSlots(state) {
+      const container = document.getElementById('jokerSlots');
+      const countEl = document.getElementById('jokerSlotsCount');
+      if (!container) return;
 
-    container.innerHTML = '';
+      container.innerHTML = '';
 
-    // 更新数量显示
-    if (countEl) {
-      countEl.textContent = `${state.jokers.length}/${state.maxJokerSlots}`;
-    }
-
-    // 显示所有卡槽（包括空的）
-    for (let i = 0; i < state.maxJokerSlots; i++) {
-      const slot = document.createElement('div');
-      slot.className = 'joker-slot';
-
-      const joker = state.jokers[i];
-      if (joker) {
-        // 获取小丑卡的图标（根据稀有度）
-        const rarityIcons = {
-          common: '🃏',
-          uncommon: '🎴',
-          rare: '🃟',
-          legendary: '👑'
-        };
-        const icon = rarityIcons[joker.rarity] || '🃏';
-        
-        slot.innerHTML = `
-          <div class="joker-icon">${icon}</div>
-          <div class="joker-info">
-            <div class="joker-name">${joker.name}</div>
-            <div class="joker-desc">${joker.description}</div>
-          </div>
-          ${joker.level > 1 ? `<div class="joker-level">Lv.${joker.level}</div>` : ''}
-        `;
-      } else {
-        slot.classList.add('empty');
-        slot.innerHTML = `
-          <div class="joker-icon">⬜</div>
-          <div class="joker-info">
-            <div class="joker-name">空卡槽</div>
-            <div class="joker-desc">通关获得小丑卡</div>
-          </div>
-        `;
+      // 更新数量显示
+      if (countEl) {
+        countEl.textContent = `${state.jokers.length}/${state.maxJokerSlots}`;
       }
 
-      container.appendChild(slot);
+      // 显示所有卡槽（包括空的）
+      for (let i = 0; i < state.maxJokerSlots; i++) {
+        const slot = document.createElement('div');
+        slot.className = 'joker-slot';
+
+        const joker = state.jokers[i];
+        if (joker) {
+          // 获取小丑卡的图标（根据稀有度）
+          const rarityIcons = {
+            common: '🃏',
+            uncommon: '🎴',
+            rare: '🃟',
+            legendary: '👑'
+          };
+          const icon = rarityIcons[joker.rarity] || '🃏';
+          
+          slot.innerHTML = `
+            <div class="joker-icon">${icon}</div>
+            <div class="joker-info">
+              <div class="joker-name">${joker.name}</div>
+              <div class="joker-desc">${joker.description}</div>
+            </div>
+            ${joker.level > 1 ? `<div class="joker-level">Lv.${joker.level}</div>` : ''}
+          `;
+        } else {
+          slot.classList.add('empty');
+          slot.innerHTML = `
+            <div class="joker-icon">⬜</div>
+            <div class="joker-info">
+              <div class="joker-name">空卡槽</div>
+              <div class="joker-desc">通关获得小丑卡</div>
+            </div>
+          `;
+        }
+
+        container.appendChild(slot);
+      }
     }
-  }
+
+    // 流派显示渲染
+    function renderBuildType(state) {
+      const buildDisplay = document.getElementById('buildDisplay');
+      const buildTypeEl = document.getElementById('buildType');
+      
+      if (!buildDisplay || !buildTypeEl) return;
+      
+      if (state.buildType && state.buildType !== 'balanced') {
+        const buildNames = {
+          speed: '⚡速攻流',
+          strategy: '🧠策略流'
+        };
+        const buildColors = {
+          speed: '#ff6b35',
+          strategy: '#4ecdc4'
+        };
+        
+        buildTypeEl.textContent = buildNames[state.buildType] || state.buildType;
+        buildTypeEl.style.color = buildColors[state.buildType] || '#fff';
+        buildDisplay.style.display = 'flex';
+      } else {
+        buildDisplay.style.display = 'none';
+      }
+    }
 
   return {
     draw,
@@ -297,6 +388,7 @@ export function createRenderer({ canvas, nextCanvas, holdCanvas }) {
     renderItemSlots,
     showItemEffectToast,
     animateItemUse,
-    renderJokerSlots
+    renderJokerSlots,
+    renderBuildType
   };
 }

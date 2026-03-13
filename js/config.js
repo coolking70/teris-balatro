@@ -54,7 +54,14 @@ export const config = {
       JL: { multiplierAdd: 0.5 },
       SZ: { multiplierAdd: 0.5 }
     },
-    econ: { lifeGold: 5 }
+    econ: { lifeGold: 5 },
+    // 传奇卡牌配置
+    legendary: {
+      blockGod: { baseMultiplier: 3, levelBonus: 0.5 },
+      timeLord: { pauseCount: 3, thinkTimeBonus: 2.0 },
+      comboKing: { comboMultiplier: 2, bonusPerCombo: 0.5 },
+      luckyStar: { baseChance: 0.2, levelBonus: 0.05 }
+    }
   },
 
   // 关卡配置（保留入口字段用于兼容，后续移除）
@@ -107,6 +114,26 @@ export const config = {
       skillMs: 15000,
       skills: ['devour', 'regenerate', 'hunger', 'corruption'],
       theme: '#8B0000'
+    },
+    // 极速者 - 速攻流专属Boss
+    speedster: {
+      name: '极速者',
+      description: '追求极致速度的狂战士，会不断加速你的方块下落',
+      hp: 12000,
+      skillMs: 12000,
+      skills: ['extremeSpeed', 'comboBreaker', 'speedDrain', 'rushMode'],
+      theme: '#FF6B35',
+      buildType: 'speed'  // 速攻流专属
+    },
+    // 策略大师 - 策略流专属Boss
+    strategist: {
+      name: '策略大师',
+      description: '深谋远虑的战术家，会限制你的思考和规划能力',
+      hp: 11000,
+      skillMs: 15000,
+      skills: ['previewBlock', 'holdLock', 'thinkLimit', 'patternDisrupt'],
+      theme: '#4ECDC4',
+      buildType: 'strategy'  // 策略流专属
     }
   },
 
@@ -121,7 +148,21 @@ export const config = {
     comboEngine: { add: 0.2 },
     hardDrop: { add: 2 },
     swap: { enabled: true },
-    rewind: { uses: 1 }
+    rewind: { uses: 1 },
+    // 传奇道具配置
+    legendary: {
+      universalPiece: { duration: 0 },
+      lifePotion: { maxLives: 3 },
+      scoreDoubler: { multiplier: 3, duration: 10000 },
+      comboProtector: { usesPerLevel: 1 },
+      perfectClear: { bonusScore: 2000 }
+    },
+    // 材料掉落率
+    materialDrop: {
+      synthesisCore: { chance: 0.05, minLevel: 3 },
+      energyShard: { chance: 0.1, minLevel: 2 },
+      enhancementEssence: { chance: 0.15, minLevel: 1 }
+    }
   }
 };
 

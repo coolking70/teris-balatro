@@ -4,12 +4,45 @@
 // 音频上下文
 let audioContext = null;
 
+// 背景音乐振荡器
+let bgmOscillator = null;
+let bgmGainNode = null;
+let bgmInterval = null;
+
+// 音效预设
+export const AUDIO_PRESETS = {
+  classic: {
+    name: '经典',
+    description: '复古8位机风格',
+    waveType: 'square',
+    reverb: false
+  },
+  modern: {
+    name: '现代',
+    description: '清晰现代风格',
+    waveType: 'sine',
+    reverb: true
+  },
+  minimal: {
+    name: '极简',
+    description: '简洁提示音',
+    waveType: 'triangle',
+    reverb: false
+  }
+};
+
 // 音效配置
 export const AUDIO_CONFIG = {
   // 主音量 (0-1)
   masterVolume: 0.7,
   // 是否启用音效
   enabled: true,
+  // 当前音效预设
+  preset: 'modern',
+  // 背景音乐音量
+  bgmVolume: 0.3,
+  // 是否播放背景音乐
+  bgmEnabled: true,
   // 音效类型音量
   volumes: {
     move: 0.5,      // 移动
@@ -32,6 +65,18 @@ export const AUDIO_CONFIG = {
     error: 0.5      // 错误/无法操作
   }
 };
+
+// 背景音乐音符序列（简单的循环旋律）
+const BGM_MELODY = [
+  { note: 261.63, duration: 0.5 },  // C4
+  { note: 329.63, duration: 0.5 },  // E4
+  { note: 392.00, duration: 0.5 },  // G4
+  { note: 523.25, duration: 0.5 },  // C5
+  { note: 392.00, duration: 0.5 },  // G4
+  { note: 329.63, duration: 0.5 },  // E4
+  { note: 261.63, duration: 0.5 },  // C4
+  { note: 0, duration: 0.5 },       // 休止
+];
 
 /**
  * 初始化音频上下文
@@ -344,6 +389,120 @@ export function getAudioConfig() {
   return { ...AUDIO_CONFIG };
 }
 
+/**
+ * 设置音效预设
+ * @param {string} presetName - 预设名称 ('classic', 'modern', 'minimal')
+ */
+export function setAudioPreset(presetName) {
+  if (AUDIO_PRESETS[presetName]) {
+    AUDIO_CONFIG.preset = presetName;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * 获取当前音效预设
+ */
+export function getCurrentPreset() {
+  return AUDIO_PRESETS[AUDIO_CONFIG.preset] || AUDIO_PRESETS.modern;
+}
+
+/**
+ * 获取所有音效预设
+ */
+export function getAllPresets() {
+  return AUDIO_PRESETS;
+}
+
+/**
+ * 播放背景音乐
+ * 使用简单的循环旋律
+ */
+export function playBGM() {
+  if (!AUDIO_CONFIG.bgmEnabled || !audioContext) {
+    return;
+  }
+
+  // 停止现有的背景音乐
+  stopBGM();
+
+  let noteIndex = 0;
+  
+  const playNextNote = () => {
+    if (!AUDIO_CONFIG.bgmEnabled || !audioContext) {
+      return;
+    }
+
+    const note = BGM_MELODY[noteIndex];
+    
+    if (note.note > 0) {
+      // 创建音符
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+      
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(note.note, audioContext.currentTime);
+      
+      const volume = AUDIO_CONFIG.bgmVolume * AUDIO_CONFIG.masterVolume * 0.3;
+      gainNode.gain.setValueAtTime(volume, audioContext.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + note.duration);
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+      
+      oscillator.start(audioContext.currentTime);
+      oscillator.stop(audioContext.currentTime + note.duration);
+    }
+    
+    noteIndex = (noteIndex + 1) % BGM_MELODY.length;
+    
+    // 安排下一个音符
+    bgmInterval = setTimeout(playNextNote, note.duration * 1000);
+  };
+  
+  playNextNote();
+}
+
+/**
+ * 停止背景音乐
+ */
+export function stopBGM() {
+  if (bgmInterval) {
+    clearTimeout(bgmInterval);
+    bgmInterval = null;
+  }
+}
+
+/**
+ * 设置背景音乐音量
+ * @param {number} volume - 音量(0-1)
+ */
+export function setBGMVolume(volume) {
+  AUDIO_CONFIG.bgmVolume = Math.max(0, Math.min(1, volume));
+}
+
+/**
+ * 启用/禁用背景音乐
+ * @param {boolean} enabled - 是否启用
+ */
+export function setBGMEnabled(enabled) {
+  AUDIO_CONFIG.bgmEnabled = enabled;
+  if (enabled) {
+    playBGM();
+  } else {
+    stopBGM();
+  }
+}
+
+/**
+ * 切换背景音乐开关
+ */
+export function toggleBGM() {
+  setBGMEnabled(!AUDIO_CONFIG.bgmEnabled);
+  return AUDIO_CONFIG.bgmEnabled;
+}
+
 export default {
   initAudio,
   playSound,
@@ -352,5 +511,14 @@ export default {
   setSoundEnabled,
   toggleSound,
   getAudioConfig,
-  AUDIO_CONFIG
+  AUDIO_CONFIG,
+  AUDIO_PRESETS,
+  setAudioPreset,
+  getCurrentPreset,
+  getAllPresets,
+  playBGM,
+  stopBGM,
+  setBGMVolume,
+  setBGMEnabled,
+  toggleBGM
 };

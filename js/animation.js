@@ -63,6 +63,13 @@ function createParticles(x, y, color, count) {
  * @param {number} deltaTime - 时间增量(ms)
  */
 function updateParticles(particles, deltaTime) {
+  // 限制最大粒子数量，防止内存泄漏
+  const MAX_PARTICLES = 500;
+  if (particles.length > MAX_PARTICLES) {
+    // 移除最老的粒子
+    particles.splice(0, particles.length - MAX_PARTICLES);
+  }
+
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
     p.x += p.vx * deltaTime / 16;
@@ -417,6 +424,14 @@ export function createAnimationManager(options = {}) {
     state.btbActive = false;
   }
 
+  /**
+   * 重置动画管理器（新游戏时调用）
+   */
+  function reset() {
+    clear();
+    state.lastClearTime = 0;
+  }
+
   return {
     playLineClear,
     playComboAnimation,
@@ -429,6 +444,7 @@ export function createAnimationManager(options = {}) {
     draw,
     recordClear,
     clear,
+    reset,
     getState: () => state
   };
 }

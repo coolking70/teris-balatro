@@ -3,8 +3,9 @@
 
 import { config } from './config.js';
 import { randomJoker, createJoker } from './joker/index.js';
-import { startBossFight, endBossFight, randomBossType } from './boss.js';
+import { startBossFight, endBossFight, randomBossType, getAppropriateBossType, BOSS_TYPES } from './boss.js';
 import { getDifficultyMultiplier } from './main.js';
+import { detectBuildType } from './build.js';
 
 // 道具定义（简化版）
 export const ITEM_DEFINITIONS = {
@@ -165,8 +166,10 @@ export function nextLevel(state) {
   
   // 检查是否是 Boss 关（第 4 关）
   if (state.runDepth === 4) {
-    // Boss 战 - 随机选择Boss
-    const bossResult = startBossFight(state);
+    // Boss 战 - 根据流派智能选择Boss
+    const buildType = detectBuildType(state);
+    const appropriateBossType = getAppropriateBossType(buildType);
+    const bossResult = startBossFight(state, appropriateBossType);
     state.boss = bossResult.boss;
     // 应用难度倍率到Boss HP
     state.boss.maxHp = Math.floor(state.boss.maxHp * multiplier);

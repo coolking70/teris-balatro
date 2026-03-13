@@ -1,6 +1,7 @@
 import { COLS, ROWS, SCORE_TABLE, LEVEL_LINES, MIN_DROP_INTERVAL, BASE_DROP_INTERVAL } from './constants.js';
 import { checkPerfectClear, createScoreContext, calculateScore, updateCombo, updateBtb, detectTSpin } from './scoring.js';
 import { calculateJokerEffect } from './joker/index.js';
+import { canClearLineRelaxed } from './build.js';
 
 export function collision(state, piece, offsetX = 0, offsetY = 0, newShape = null) {
   const shape = newShape || piece.shape;
@@ -47,8 +48,15 @@ export function clearLines(state, lastPiece = null) {
   let linesCleared = 0;
   const clearedLines = []; // 记录被消除的行索引
   
+  // 检查是否使用宽松消除（速攻流）
+  const useRelaxedClear = state.relaxedClear > 0;
+  
   for (let r = ROWS - 1; r >= 0; r--) {
-    if (state.board[r].every((cell) => cell !== null)) {
+    const canClear = useRelaxedClear 
+      ? canClearLineRelaxed(state.board[r], state.relaxedClear)
+      : state.board[r].every((cell) => cell !== null);
+    
+    if (canClear) {
       clearedLines.push(r); // 记录行索引
       state.board.splice(r, 1);
       state.board.unshift(Array(COLS).fill(null));

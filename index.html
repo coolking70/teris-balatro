@@ -61,8 +61,36 @@
         <h3>音量设置</h3>
         <div class="setting-item">
           <label for="volumeSlider">主音量</label>
-          <input type="range" id="volumeSlider" min="0" max="100" value="50">
-          <span id="volumeValue">50%</span>
+          <input type="range" id="volumeSlider" min="0" max="100" value="70">
+          <span id="volumeValue">70%</span>
+        </div>
+        <div class="setting-item">
+          <label for="bgmSlider">背景音乐</label>
+          <input type="range" id="bgmSlider" min="0" max="100" value="30">
+          <span id="bgmValue">30%</span>
+        </div>
+        <div class="setting-item">
+          <label for="sfxSlider">音效</label>
+          <input type="range" id="sfxSlider" min="0" max="100" value="70">
+          <span id="sfxValue">70%</span>
+        </div>
+      </div>
+      
+      <div class="settings-section">
+        <h3>音效预设</h3>
+        <div class="preset-options" id="presetOptions">
+          <button class="preset-btn active" data-preset="modern">
+            <span class="preset-name">现代</span>
+            <span class="preset-desc">清晰现代风格</span>
+          </button>
+          <button class="preset-btn" data-preset="classic">
+            <span class="preset-name">经典</span>
+            <span class="preset-desc">复古8位机风格</span>
+          </button>
+          <button class="preset-btn" data-preset="minimal">
+            <span class="preset-name">极简</span>
+            <span class="preset-desc">简洁提示音</span>
+          </button>
         </div>
       </div>
       
@@ -203,7 +231,15 @@
             </div>
             <div class="stat-item">
               <span class="stat-label">连击</span>
-              <span class="stat-value" id="combo">0</span>
+              <span class="stat-value combo-display" id="combo">-</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">B2B</span>
+              <span class="stat-value btb-display" id="btb">-</span>
+            </div>
+            <div class="stat-item build-display" id="buildDisplay" style="display: none;">
+              <span class="stat-label">流派</span>
+              <span class="stat-value build-value" id="buildType">-</span>
             </div>
           </div>
         </div>

@@ -4,6 +4,7 @@ import { Piece, randomPiece, resetSevenBag } from './piece.js';
 import { collision, clearLines, placePiece } from './board.js';
 import { updateBoss, checkBossDefeated, endBossFight, startBossFight } from './boss.js';
 import { playSound } from './audio.js';
+import { applyBuildEffects, canClearLineRelaxed } from './build.js';
 
 export function createGame({ renderer, nextPieceFactory = randomPiece, resetPieceSource = resetSevenBag, onLevelComplete = null, animationManager = null, onBossSkill = null }) {
   const state = createInitialState();
@@ -115,6 +116,12 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
   function updateByMs(ms) {
     if (state.isPaused || state.isGameOver || isPausedExternally || !state.currentPiece) return;
     
+    // 检查重力是否暂停（策略流拼装模式）
+    if (state.gravityPaused) {
+      updateLock(ms);
+      return;
+    }
+    
     // 检查 Boss 战是否被击败
     if (state.boss && checkBossDefeated(state.boss, state)) {
       const result = endBossFight(state.boss, state);
@@ -148,14 +155,36 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
       }
     }
     
-    state.dropAccumulator += ms;
+    // 应用流派效果到重力系统
+    // 速攻流：速度倍率影响下落速度
+    // 策略流：思考时间倍率影响下落速度
+    let adjustedDropInterval = state.dropInterval;
+    if (state.buildType === 'speed' && state.buildEffects) {
+      const speedEffect = state.buildEffects.speed;
+      if (speedEffect) {
+        adjustedDropInterval = state.dropInterval / (state.speedMultiplier || 1);
+      }
+    } else if (state.buildType === 'strategy' && state.buildEffects) {
+      const strategyEffect = state.buildEffects.strategy;
+      if (strategyEffect) {
+        adjustedDropInterval = state.dropInterval / (strategyEffect.speedFactor || 1);
+      }
+    }
+    
+    // 应用思考时间修正（策略流）
+    let adjustedMs = ms;
+    if (state.thinkTimeMultiplier > 1) {
+      adjustedMs = ms / state.thinkTimeMultiplier;
+    }
+    
+    state.dropAccumulator += adjustedMs;
 
     if (isOnGround()) {
       startLock();
     }
 
-    while (state.dropAccumulator >= state.dropInterval) {
-      state.dropAccumulator -= state.dropInterval;
+    while (state.dropAccumulator >= adjustedDropInterval) {
+      state.dropAccumulator -= adjustedDropInterval;
       if (!stepGravity()) {
         break;
       }
@@ -164,10 +193,26 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
     updateLock(ms);
   }
 
+  // 帧率限制配置
+  const TARGET_FPS = 60;
+  const FRAME_INTERVAL = 1000 / TARGET_FPS;
+  let frameAccumulator = 0;
+
   function loop(now) {
     const delta = now - lastTime;
     lastTime = now;
-    updateByMs(delta);
+    
+    // 限制最大delta时间，防止在后台运行后突然跳变
+    const clampedDelta = Math.min(delta, 100);
+    
+    frameAccumulator += clampedDelta;
+    
+    // 固定时间步长更新
+    while (frameAccumulator >= FRAME_INTERVAL) {
+      updateByMs(FRAME_INTERVAL);
+      frameAccumulator -= FRAME_INTERVAL;
+    }
+    
     renderer.draw(state);
     rafId = requestAnimationFrame(loop);
   }
@@ -193,8 +238,19 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
   }
 
   function startGame() {
+    // 确保停止旧的游戏循环
+    stopLoop();
+    
+    // 完全重置游戏状态
     resetState(state);
     resetPieceSource();
+    
+    // 重置动画管理器
+    if (animationManager) {
+      animationManager.reset();
+    }
+    
+    // 生成新的当前方块和下一个方块
     state.currentPiece = nextPieceFactory();
     state.nextPiece = nextPieceFactory();
 

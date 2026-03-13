@@ -183,6 +183,75 @@ body {
   box-shadow: 0 10px 30px rgba(139, 0, 0, 0.3);
 }
 
+.boss-card.speedster:hover {
+  border-color: #FF6B35;
+  box-shadow: 0 10px 30px rgba(255, 107, 53, 0.3);
+}
+
+.boss-card.strategist:hover {
+  border-color: #4ECDC4;
+  box-shadow: 0 10px 30px rgba(78, 205, 196, 0.3);
+}
+
+.boss-card.speedster .boss-card-icon { background: rgba(255, 107, 53, 0.3); }
+.boss-card.strategist .boss-card-icon { background: rgba(78, 205, 196, 0.3); }
+
+.boss-list-info {
+  grid-column: 1 / -1;
+  background: rgba(74, 158, 255, 0.1);
+  border: 1px solid rgba(74, 158, 255, 0.3);
+  border-radius: 10px;
+  padding: 15px;
+  margin-bottom: 10px;
+}
+
+.boss-list-info p {
+  color: #aaa;
+  font-size: 14px;
+  margin: 5px 0;
+}
+
+.boss-card-info {
+  flex: 1;
+}
+
+.boss-card-meta {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  margin-top: 5px;
+}
+
+.boss-difficulty {
+  font-size: 14px;
+  color: #f1c40f;
+}
+
+.boss-build-tag {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+
+.boss-build-tag.speed {
+  background: rgba(255, 107, 53, 0.3);
+  color: #FF6B35;
+  border: 1px solid rgba(255, 107, 53, 0.5);
+}
+
+.boss-build-tag.strategy {
+  background: rgba(78, 205, 196, 0.3);
+  color: #4ECDC4;
+  border: 1px solid rgba(78, 205, 196, 0.5);
+}
+
+.boss-card.build-boss {
+  border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
 .boss-card-header {
   display: flex;
   align-items: center;
@@ -476,6 +545,78 @@ body {
   color: #4a9eff;
   font-weight: bold;
   font-size: 16px;
+}
+
+/* 连击和B2B显示样式 */
+.combo-display {
+  color: #ff6b6b;
+  transition: all 0.3s ease;
+}
+
+.combo-display.active {
+  color: #ff4757;
+  text-shadow: 0 0 10px rgba(255, 71, 87, 0.5);
+  animation: comboPulse 0.5s ease;
+}
+
+.btb-display {
+  color: #ffd93d;
+  transition: all 0.3s ease;
+}
+
+.btb-display.active {
+  color: #ffa502;
+  text-shadow: 0 0 10px rgba(255, 165, 2, 0.5);
+  animation: btbPulse 0.5s ease;
+}
+
+@keyframes comboPulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+
+@keyframes btbPulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+/* 流派显示样式 */
+.build-display {
+  transition: all 0.3s ease;
+}
+
+.build-display .stat-value {
+  font-weight: bold;
+  font-size: 14px;
+  transition: all 0.3s ease;
+}
+
+.build-display.speed .stat-value {
+  color: #ff6b35;
+  text-shadow: 0 0 10px rgba(255, 107, 53, 0.5);
+}
+
+.build-display.strategy .stat-value {
+  color: #4ecdc4;
+  text-shadow: 0 0 10px rgba(78, 205, 196, 0.5);
+}
+
+.build-display.balanced .stat-value {
+  color: #95a5a6;
+}
+
+/* 生命显示样式 */
+#lives {
+  font-size: 14px;
+  letter-spacing: 2px;
+}
+
+/* 金币显示样式 */
+#gold {
+  color: #f1c40f;
+  text-shadow: 0 0 5px rgba(241, 196, 15, 0.3);
 }
 
 #nextCanvas,
@@ -1122,38 +1263,43 @@ body {
   height: 100%;
   display: flex;
   justify-content: center;
-  align-items: center;
+  align-items: flex-start;
   background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
   z-index: 999;
+  overflow-y: auto;
+  padding: 20px;
 }
 
 .settings-content {
   text-align: center;
-  padding: 40px;
+  padding: 30px;
   max-width: 600px;
-  width: 90%;
+  width: 100%;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
   background: rgba(255, 255, 255, 0.05);
   border-radius: 20px;
   backdrop-filter: blur(20px);
   border: 2px solid rgba(74, 158, 255, 0.2);
+  margin: auto;
 }
 
 .settings-content h2 {
-  font-size: 36px;
+  font-size: 32px;
   color: #4a9eff;
-  margin-bottom: 30px;
+  margin-bottom: 25px;
 }
 
 .settings-section {
-  margin-bottom: 30px;
+  margin-bottom: 25px;
   text-align: left;
 }
 
 .settings-section h3 {
   color: #fff;
-  font-size: 20px;
-  margin-bottom: 15px;
-  padding-bottom: 10px;
+  font-size: 18px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
   border-bottom: 1px solid rgba(74, 158, 255, 0.3);
 }
 
@@ -1203,11 +1349,68 @@ body {
   box-shadow: 0 0 10px rgba(74, 158, 255, 0.5);
 }
 
-#volumeValue {
+#volumeValue,
+#bgmValue,
+#sfxValue {
   color: #4a9eff;
   font-weight: bold;
   min-width: 50px;
   text-align: right;
+}
+
+/* 音效预设选项 */
+.preset-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.preset-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 15px 20px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-align: left;
+  width: 100%;
+}
+
+.preset-btn:hover {
+  background: rgba(74, 158, 255, 0.1);
+  border-color: rgba(74, 158, 255, 0.5);
+  transform: translateX(5px);
+}
+
+.preset-btn.active {
+  background: rgba(74, 158, 255, 0.2);
+  border-color: #4a9eff;
+  box-shadow: 0 0 20px rgba(74, 158, 255, 0.3);
+}
+
+.preset-btn[data-preset="classic"].active {
+  border-color: #e67e22;
+  box-shadow: 0 0 20px rgba(230, 126, 34, 0.3);
+}
+
+.preset-btn[data-preset="minimal"].active {
+  border-color: #95a5a6;
+  box-shadow: 0 0 20px rgba(149, 165, 166, 0.3);
+}
+
+.preset-name {
+  font-size: 18px;
+  font-weight: bold;
+  color: #fff;
+  margin-bottom: 3px;
+}
+
+.preset-desc {
+  font-size: 12px;
+  color: #888;
 }
 
 .difficulty-options {
@@ -1267,6 +1470,25 @@ body {
   color: #888;
 }
 
+/* 设置界面滚动条样式 */
+.settings-content::-webkit-scrollbar {
+  width: 8px;
+}
+
+.settings-content::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+}
+
+.settings-content::-webkit-scrollbar-thumb {
+  background: rgba(74, 158, 255, 0.3);
+  border-radius: 4px;
+}
+
+.settings-content::-webkit-scrollbar-thumb:hover {
+  background: rgba(74, 158, 255, 0.5);
+}
+
 /* ==================== 响应式布局 ==================== */
 @media (max-width: 1200px) {
   /* 中等屏幕 - 3列布局 */
@@ -1309,6 +1531,58 @@ body {
   
   .boss-list {
     grid-template-columns: 1fr;
+  }
+  
+  /* 设置界面小屏幕适配 */
+  .settings-screen {
+    padding: 10px;
+    align-items: flex-start;
+  }
+  
+  .settings-content {
+    padding: 20px;
+    max-height: calc(100vh - 20px);
+    border-radius: 15px;
+  }
+  
+  .settings-content h2 {
+    font-size: 24px;
+    margin-bottom: 20px;
+  }
+  
+  .settings-section {
+    margin-bottom: 20px;
+  }
+  
+  .settings-section h3 {
+    font-size: 16px;
+  }
+  
+  .setting-item {
+    padding: 12px;
+    gap: 10px;
+  }
+  
+  .setting-item label {
+    font-size: 14px;
+    min-width: 60px;
+  }
+  
+  .preset-btn {
+    padding: 12px 15px;
+  }
+  
+  .preset-name {
+    font-size: 16px;
+  }
+  
+  .difficulty-options {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  
+  .difficulty-btn {
+    padding: 15px;
   }
   
   /* 手机竖屏 - 面板堆叠在底部 */

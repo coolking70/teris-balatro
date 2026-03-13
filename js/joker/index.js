@@ -185,6 +185,348 @@ export const JOKER_DEFINITIONS = {
       }
       return {};
     }
+  },
+
+  // ========== 速攻流专属卡牌 ==========
+  // 13. 极速者 - 速攻流核心卡
+  speedster: {
+    id: 'speedster',
+    name: '极速者',
+    rarity: 'rare',
+    description: '速攻流：下落速度+50%，消行分数+30%',
+    trigger: 'lineClear',
+    buildType: 'speed',
+    effect: (context, level, state) => {
+      if (state && state.buildType === 'speed') {
+        const multiplier = 1.3 + (level - 1) * 0.15;
+        return { multiplier: multiplier };
+      }
+      return {};
+    }
+  },
+
+  // 14. 闪电连击 - 快速消行奖励
+  lightningCombo: {
+    id: 'lightningCombo',
+    name: '闪电连击',
+    rarity: 'uncommon',
+    description: '3秒内连续消行，每次额外+0.3倍率',
+    trigger: 'lineClear',
+    buildType: 'speed',
+    effect: (context, level, state) => {
+      if (state && state.buildType === 'speed' && context.combo > 0) {
+        const multiplier = 1 + (context.combo * (0.3 + (level - 1) * 0.1));
+        return { multiplier: multiplier };
+      }
+      return {};
+    }
+  },
+
+  // 15. 硬降大师 - 硬降奖励
+  hardDropMaster: {
+    id: 'hardDropMaster',
+    name: '硬降大师',
+    rarity: 'common',
+    description: '硬降消行时+0.4倍率',
+    trigger: 'lineClear',
+    buildType: 'speed',
+    effect: (context, level, state) => {
+      if (state && state.buildType === 'speed' && context.isHardDrop) {
+        const multiplier = 1 + (0.4 + (level - 1) * 0.2);
+        return { multiplier: multiplier };
+      }
+      return {};
+    }
+  },
+
+  // 16. 时间压缩 - 速度换分数
+  timeCompression: {
+    id: 'timeCompression',
+    name: '时间压缩',
+    rarity: 'uncommon',
+    description: '下落速度越快，消行分数越高（最高+100%）',
+    trigger: 'lineClear',
+    buildType: 'speed',
+    effect: (context, level, state) => {
+      if (state && state.buildType === 'speed') {
+        // 根据速度倍率计算加成
+        const speedBonus = Math.min((state.speedMultiplier || 1) - 1, 1);
+        const multiplier = 1 + speedBonus * (1 + (level - 1) * 0.25);
+        return { multiplier: multiplier };
+      }
+      return {};
+    }
+  },
+
+  // 17. 连消专家 - 连续消行奖励
+  chainExpert: {
+    id: 'chainExpert',
+    name: '连消专家',
+    rarity: 'rare',
+    description: '每次消行后5秒内再次消行，分数翻倍',
+    trigger: 'lineClear',
+    buildType: 'speed',
+    effect: (context, level, state) => {
+      if (state && state.buildType === 'speed' && context.quickClear) {
+        const multiplier = 2 + (level - 1) * 0.5;
+        return { multiplier: multiplier };
+      }
+      return {};
+    }
+  },
+
+  // 18. 速度狂魔 - 极限速度奖励
+  speedDemon: {
+    id: 'speedDemon',
+    name: '速度狂魔',
+    rarity: 'rare',
+    description: '下落速度超过5倍时，每次消行+500分',
+    trigger: 'lineClear',
+    buildType: 'speed',
+    effect: (context, level, state) => {
+      if (state && state.buildType === 'speed' && (state.speedMultiplier || 1) >= 5) {
+        const flatBonus = 500 * level;
+        return { flat: flatBonus };
+      }
+      return {};
+    }
+  },
+
+  // ========== 策略流专属卡牌 ==========
+  // 19. 策略家 - 策略流核心卡
+  strategist: {
+    id: 'strategist',
+    name: '策略家',
+    rarity: 'rare',
+    description: '策略流：思考时间+100%，T-Spin和全清分数+50%',
+    trigger: 'lineClear',
+    buildType: 'strategy',
+    effect: (context, level, state) => {
+      if (state && state.buildType === 'strategy') {
+        if (context.isTSpin || context.isPerfectClear) {
+          const multiplier = 1.5 + (level - 1) * 0.25;
+          return { multiplier: multiplier };
+        }
+      }
+      return {};
+    }
+  },
+
+  // 20. 布局大师 - 完美布局奖励
+  layoutMaster: {
+    id: 'layoutMaster',
+    name: '布局大师',
+    rarity: 'uncommon',
+    description: '使用暂留或预览后消行，+0.3倍率',
+    trigger: 'lineClear',
+    buildType: 'strategy',
+    effect: (context, level, state) => {
+      if (state && state.buildType === 'strategy' && context.usedHoldOrPreview) {
+        const multiplier = 1 + (0.3 + (level - 1) * 0.15);
+        return { multiplier: multiplier };
+      }
+      return {};
+    }
+  },
+
+  // 21. T-Spin专家 - T-Spin强化
+  tSpinExpert: {
+    id: 'tSpinExpert',
+    name: 'T-Spin专家',
+    rarity: 'rare',
+    description: 'T-Spin消行时+1.0倍率，Mini T-Spin+0.5倍率',
+    trigger: 'lineClear',
+    buildType: 'strategy',
+    effect: (context, level, state) => {
+      if (state && state.buildType === 'strategy' && context.tSpinType !== 'none') {
+        const isMini = context.tSpinType === 'tspin-mini';
+        const baseMultiplier = isMini ? 0.5 : 1.0;
+        const multiplier = 1 + baseMultiplier + (level - 1) * 0.25;
+        return { multiplier: multiplier };
+      }
+      return {};
+    }
+  },
+
+  // 22. 深度思考 - 慢速奖励
+  deepThinker: {
+    id: 'deepThinker',
+    name: '深度思考',
+    rarity: 'common',
+    description: '方块停留超过10秒后消行，+0.5倍率',
+    trigger: 'lineClear',
+    buildType: 'strategy',
+    effect: (context, level, state) => {
+      if (state && state.buildType === 'strategy' && context.pieceStayTime > 10000) {
+        const multiplier = 1 + (0.5 + (level - 1) * 0.25);
+        return { multiplier: multiplier };
+      }
+      return {};
+    }
+  },
+
+  // 23. 拼装大师 - 拼装模式强化
+  assemblyMaster: {
+    id: 'assemblyMaster',
+    name: '拼装大师',
+    rarity: 'uncommon',
+    description: '拼装模式下消行，每次+200分',
+    trigger: 'lineClear',
+    buildType: 'strategy',
+    effect: (context, level, state) => {
+      if (state && state.buildType === 'strategy' && state.assemblyMode) {
+        const flatBonus = 200 * level;
+        return { flat: flatBonus };
+      }
+      return {};
+    }
+  },
+
+  // 24. 完美规划 - 多预览奖励
+  perfectPlanner: {
+    id: 'perfectPlanner',
+    name: '完美规划',
+    rarity: 'rare',
+    description: '拥有3个以上预览槽时，消行分数+40%',
+    trigger: 'lineClear',
+    buildType: 'strategy',
+    effect: (context, level, state) => {
+      if (state && state.buildType === 'strategy' && (state.extraPreviewSlots || 0) >= 3) {
+        const multiplier = 1.4 + (level - 1) * 0.2;
+        return { multiplier: multiplier };
+      }
+      return {};
+    }
+  },
+
+  // ========== 传奇卡牌（阶段8新增） ==========
+  // 25. 方块之神 - 终极传奇卡
+  blockGod: {
+    id: 'blockGod',
+    name: '方块之神',
+    rarity: 'legendary',
+    description: '所有消行分数×3，连击不中断',
+    trigger: 'lineClear',
+    effect: (context, level, state) => {
+      const multiplier = 3 + (level - 1) * 0.5;
+      return { multiplier: multiplier, preserveCombo: true };
+    }
+  },
+
+  // 26. 时间领主 - 控制时间流速
+  timeLord: {
+    id: 'timeLord',
+    name: '时间领主',
+    rarity: 'legendary',
+    description: '可以暂停下落3次/关卡，暂停时思考时间+200%',
+    trigger: 'lineClear',
+    effect: (context, level, state) => {
+      if (state && state.timePaused) {
+        const multiplier = 1 + (2 + (level - 1) * 0.5);
+        return { multiplier: multiplier };
+      }
+      return {};
+    }
+  },
+
+  // 27. 连击之王 - 连击专家
+  comboKing: {
+    id: 'comboKing',
+    name: '连击之王',
+    rarity: 'legendary',
+    description: '连击层数×2计算，连击分数+100%',
+    trigger: 'combo',
+    effect: (context, level, state) => {
+      if (context.combo > 0) {
+        const effectiveCombo = context.combo * 2;
+        const multiplier = 1 + (effectiveCombo * (0.5 + (level - 1) * 0.1));
+        return { multiplier: multiplier };
+      }
+      return {};
+    }
+  },
+
+  // 28. 幸运星 - 随机奖励
+  luckyStar: {
+    id: 'luckyStar',
+    name: '幸运星',
+    rarity: 'legendary',
+    description: '每次消行有20%概率触发幸运效果（分数×2或+500分）',
+    trigger: 'lineClear',
+    effect: (context, level, state) => {
+      const luckyChance = 0.2 + (level - 1) * 0.05;
+      if (Math.random() < luckyChance) {
+        const isMultiplier = Math.random() < 0.5;
+        if (isMultiplier) {
+          return { multiplier: 2, lucky: true };
+        } else {
+          return { flat: 500 * level, lucky: true };
+        }
+      }
+      return {};
+    }
+  },
+
+  // ========== 组合效果卡牌（阶段8新增） ==========
+  // 29. 双重祝福 - 双类型方块奖励
+  doubleBlessing: {
+    id: 'doubleBlessing',
+    name: '双重祝福',
+    rarity: 'rare',
+    description: '同时消除I和T方块时，分数×2.5',
+    trigger: 'lineClear',
+    effect: (context, level, state) => {
+      if (context.pieceTypes && context.pieceTypes.includes('I') && context.pieceTypes.includes('T')) {
+        const multiplier = 2.5 + (level - 1) * 0.5;
+        return { multiplier: multiplier };
+      }
+      return {};
+    }
+  },
+
+  // 30. 元素共鸣 - 多类型奖励
+  elementalResonance: {
+    id: 'elementalResonance',
+    name: '元素共鸣',
+    rarity: 'rare',
+    description: '单局使用4种不同方块消行后，所有分数+60%',
+    trigger: 'lineClear',
+    effect: (context, level, state) => {
+      if (state && state.uniquePieceTypes && state.uniquePieceTypes.size >= 4) {
+        const multiplier = 1.6 + (level - 1) * 0.2;
+        return { multiplier: multiplier };
+      }
+      return {};
+    }
+  },
+
+  // 31. 危机逆转 - 低生命奖励
+  crisisReversal: {
+    id: 'crisisReversal',
+    name: '危机逆转',
+    rarity: 'uncommon',
+    description: '生命值为1时，消行分数+80%',
+    trigger: 'lineClear',
+    effect: (context, level, state) => {
+      if (state && state.lives === 1) {
+        const multiplier = 1.8 + (level - 1) * 0.3;
+        return { multiplier: multiplier };
+      }
+      return {};
+    }
+  },
+
+  // 32. 金币收割者 - 经济型卡牌
+  goldReaper: {
+    id: 'goldReaper',
+    name: '金币收割者',
+    rarity: 'uncommon',
+    description: '每消行获得5金币，关卡结束额外获得50金币',
+    trigger: 'lineClear',
+    effect: (context, level, state) => {
+      const goldPerLine = 5 * level;
+      return { gold: goldPerLine * context.linesCleared };
+    }
   }
 };
 
@@ -283,6 +625,50 @@ export function generateDescription(joker) {
       return `S/Z 方块消行时 +${(0.5 * multiplier).toFixed(1)} 倍率`;
     case 'miser':
       return `每剩余 1 生命，关卡结束 +${Math.floor(5 * multiplier)} 金币`;
+    // 速攻流卡牌
+    case 'speedster':
+      return `速攻流：下落速度+${Math.floor(50 * multiplier)}%，消行分数+${Math.floor(30 * multiplier)}%`;
+    case 'lightningCombo':
+      return `3秒内连续消行，每次额外+${(0.3 * multiplier).toFixed(1)}倍率`;
+    case 'hardDropMaster':
+      return `硬降消行时+${(0.4 * multiplier).toFixed(1)}倍率`;
+    case 'timeCompression':
+      return `下落速度越快，消行分数越高（最高+${Math.floor(100 * multiplier)}%）`;
+    case 'chainExpert':
+      return `每次消行后5秒内再次消行，分数翻${(2 + (level - 1) * 0.5).toFixed(1)}倍`;
+    case 'speedDemon':
+      return `下落速度超过5倍时，每次消行+${500 * level}分`;
+    // 策略流卡牌
+    case 'strategist':
+      return `策略流：思考时间+${Math.floor(100 * multiplier)}%，T-Spin和全清分数+${Math.floor(50 * multiplier)}%`;
+    case 'layoutMaster':
+      return `使用暂留或预览后消行，+${(0.3 * multiplier).toFixed(1)}倍率`;
+    case 'tSpinExpert':
+      return `T-Spin消行时+${(1.0 + (level - 1) * 0.25).toFixed(1)}倍率，Mini T-Spin+${(0.5 + (level - 1) * 0.25).toFixed(1)}倍率`;
+    case 'deepThinker':
+      return `方块停留超过10秒后消行，+${(0.5 * multiplier).toFixed(1)}倍率`;
+    case 'assemblyMaster':
+      return `拼装模式下消行，每次+${200 * level}分`;
+    case 'perfectPlanner':
+      return `拥有3个以上预览槽时，消行分数+${Math.floor(40 * multiplier)}%`;
+    // 传奇卡牌
+    case 'blockGod':
+      return `所有消行分数×${(3 + (level - 1) * 0.5).toFixed(1)}，连击不中断`;
+    case 'timeLord':
+      return `暂停时思考时间+${Math.floor(200 + (level - 1) * 50)}%`;
+    case 'comboKing':
+      return `连击层数×2计算，连击分数+${Math.floor(100 + (level - 1) * 25)}%`;
+    case 'luckyStar':
+      return `每次消行有${Math.floor(20 + (level - 1) * 5)}%概率触发幸运效果`;
+    // 组合效果卡牌
+    case 'doubleBlessing':
+      return `同时消除I和T方块时，分数×${(2.5 + (level - 1) * 0.5).toFixed(1)}`;
+    case 'elementalResonance':
+      return `使用4种不同方块消行后，所有分数+${Math.floor(60 + (level - 1) * 20)}%`;
+    case 'crisisReversal':
+      return `生命值为1时，消行分数+${Math.floor(80 + (level - 1) * 30)}%`;
+    case 'goldReaper':
+      return `每消行获得${5 * level}金币，关卡结束额外获得${50 * level}金币`;
     default:
       return joker.description || '';
   }
@@ -300,6 +686,54 @@ export function getAllJokerIds() {
  */
 export function getJokersByRarity(rarity) {
   return Object.values(JOKER_DEFINITIONS).filter(j => j.rarity === rarity);
+}
+
+/**
+ * 根据流派筛选小丑卡
+ * @param {string} buildType - 流派类型：'speed' | 'strategy' | 'balanced'
+ * @returns {Array} 该流派的专属卡牌列表
+ */
+export function getJokersByBuildType(buildType) {
+  if (buildType === 'balanced') {
+    // 平衡流可以使用所有卡牌
+    return Object.values(JOKER_DEFINITIONS);
+  }
+  return Object.values(JOKER_DEFINITIONS).filter(j => j.buildType === buildType);
+}
+
+/**
+ * 获取通用卡牌（无流派限制）
+ */
+export function getGeneralJokers() {
+  return Object.values(JOKER_DEFINITIONS).filter(j => !j.buildType);
+}
+
+/**
+ * 根据当前流派生成奖励池
+ * @param {string} buildType - 当前流派
+ * @param {number} count - 奖励数量
+ * @returns {Array} 奖励卡牌列表
+ */
+export function generateBuildRewardPool(buildType, count = 3) {
+  const rewards = [];
+  
+  // 根据流派选择卡牌
+  const buildJokers = getJokersByBuildType(buildType);
+  const generalJokers = getGeneralJokers();
+  
+  // 60%概率出现流派专属卡，40%概率出现通用卡
+  for (let i = 0; i < count; i++) {
+    const isBuildJoker = Math.random() < 0.6;
+    const pool = isBuildJoker ? buildJokers : generalJokers;
+    
+    if (pool.length > 0) {
+      const randomIndex = Math.floor(Math.random() * pool.length);
+      const jokerDef = pool[randomIndex];
+      rewards.push(createJoker(jokerDef.id));
+    }
+  }
+  
+  return rewards;
 }
 
 /**
@@ -365,6 +799,9 @@ export default {
   generateDescription,
   getAllJokerIds,
   getJokersByRarity,
+  getJokersByBuildType,
+  getGeneralJokers,
+  generateBuildRewardPool,
   randomJoker,
   calculateJokerEffect
 };

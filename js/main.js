@@ -8,13 +8,24 @@ import { getGhostY } from './board.js';
 import { createRunManager } from './runManager.js';
 import { useItem } from './item.js';
 import { createAnimationManager } from './animation.js';
-import { initAudio, playSound } from './audio.js';
+import { 
+  initAudio, 
+  playSound, 
+  setMasterVolume, 
+  setBGMVolume, 
+  setAudioPreset,
+  playBGM,
+  stopBGM,
+  AUDIO_CONFIG
+} from './audio.js';
 import { getBossList, BOSS_TYPES, startBossFight } from './boss.js';
 import { loadGame, hasSave } from './save.js';
 import { initPanelManager } from './panelManager.js';
 
 // 初始化音频系统
 initAudio();
+// 启动背景音乐
+playBGM();
 
 // DOM 元素
 const startMenu = document.getElementById('startMenu');
@@ -129,7 +140,7 @@ function initMenu() {
 // ==================== 设置系统 ====================
 
 function initSettings() {
-  // 音量滑块
+  // 主音量滑块
   const volumeSlider = document.getElementById('volumeSlider');
   const volumeValue = document.getElementById('volumeValue');
   
@@ -137,8 +148,51 @@ function initSettings() {
     const value = parseInt(e.target.value);
     settings.volume = value;
     volumeValue.textContent = `${value}%`;
-    // 设置全局音量
-    window.gameVolume = value / 100;
+    // 设置主音量
+    setMasterVolume(value / 100);
+  });
+
+  // 背景音乐音量滑块
+  const bgmSlider = document.getElementById('bgmSlider');
+  const bgmValue = document.getElementById('bgmValue');
+  
+  bgmSlider.addEventListener('input', (e) => {
+    const value = parseInt(e.target.value);
+    settings.bgmVolume = value;
+    bgmValue.textContent = `${value}%`;
+    // 设置背景音乐音量
+    setBGMVolume(value / 100);
+  });
+
+  // 音效音量滑块
+  const sfxSlider = document.getElementById('sfxSlider');
+  const sfxValue = document.getElementById('sfxValue');
+  
+  sfxSlider.addEventListener('input', (e) => {
+    const value = parseInt(e.target.value);
+    settings.sfxVolume = value;
+    sfxValue.textContent = `${value}%`;
+    // 设置音效音量（通过调整主音量相对值）
+    AUDIO_CONFIG.masterVolume = value / 100;
+  });
+
+  // 音效预设按钮
+  const presetBtns = document.querySelectorAll('.preset-btn');
+  presetBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      playSound('click');
+      
+      // 移除所有active类
+      presetBtns.forEach(b => b.classList.remove('active'));
+      // 添加active类到当前按钮
+      btn.classList.add('active');
+      
+      // 更新音效预设
+      const preset = btn.dataset.preset;
+      setAudioPreset(preset);
+      
+      console.log(`音效预设设置为: ${preset}`);
+    });
   });
 
   // 难度选择按钮
@@ -169,6 +223,20 @@ function showSettingsScreen() {
   // 更新UI显示当前设置
   document.getElementById('volumeSlider').value = settings.volume;
   document.getElementById('volumeValue').textContent = `${settings.volume}%`;
+  
+  // 更新背景音乐音量
+  document.getElementById('bgmSlider').value = settings.bgmVolume || 30;
+  document.getElementById('bgmValue').textContent = `${settings.bgmVolume || 30}%`;
+  
+  // 更新音效音量
+  document.getElementById('sfxSlider').value = settings.sfxVolume || 70;
+  document.getElementById('sfxValue').textContent = `${settings.sfxVolume || 70}%`;
+  
+  // 更新音效预设按钮状态
+  const currentPreset = AUDIO_CONFIG.preset || 'modern';
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.preset === currentPreset);
+  });
   
   // 更新难度按钮状态
   document.querySelectorAll('.difficulty-btn').forEach(btn => {
@@ -215,17 +283,38 @@ function renderBossList() {
 
   bossListEl.innerHTML = '';
 
+  // 添加标题说明
+  const titleInfo = document.createElement('div');
+  titleInfo.className = 'boss-list-info';
+  titleInfo.innerHTML = `
+    <p>💡 提示：在普通游戏中，Boss会根据你的流派自动匹配</p>
+    <p>⚡ 速攻流玩家将面对极速者 | 🧠 策略流玩家将面对策略大师</p>
+  `;
+  bossListEl.appendChild(titleInfo);
+
   bosses.forEach(boss => {
+    const difficulty = getBossDifficulty(boss.id);
+    const buildType = getBossBuildType(boss.id);
+    const buildTag = buildType ? `
+      <span class="boss-build-tag ${buildType}">
+        ${buildType === 'speed' ? '⚡ 速攻流专属' : '🧠 策略流专属'}
+      </span>
+    ` : '';
+    
     const card = document.createElement('div');
-    card.className = `boss-card ${boss.id}`;
+    card.className = `boss-card ${boss.id} ${buildType ? 'build-boss' : ''}`;
     card.innerHTML = `
       <div class="boss-card-header">
         <div class="boss-card-icon">${getBossIcon(boss.id)}</div>
-        <div>
+        <div class="boss-card-info">
           <div class="boss-card-name">${boss.name}</div>
-          <div class="boss-card-hp">HP: ${boss.hp}</div>
+          <div class="boss-card-meta">
+            <span class="boss-difficulty">${difficulty.stars} ${difficulty.level}</span>
+            <span class="boss-hp">HP: ${boss.hp}</span>
+          </div>
         </div>
       </div>
+      ${buildTag}
       <div class="boss-card-desc">${boss.description}</div>
       <div class="boss-card-skills">
         ${getBossSkills(boss.id).map(skill => `<span class="boss-skill-tag">${skill}</span>`).join('')}
@@ -241,7 +330,9 @@ function getBossIcon(bossId) {
     golem: '🗿',
     chronomancer: '⏰',
     warper: '🌀',
-    devourer: '👹'
+    devourer: '👹',
+    speedster: '⚡',
+    strategist: '🧠'
   };
   return icons[bossId] || '👾';
 }
@@ -251,9 +342,31 @@ function getBossSkills(bossId) {
     golem: ['岩石打击', '重力场', '震动', '时间扭曲'],
     chronomancer: ['时间冻结', '时间加速', '回溯', '悖论'],
     warper: ['传送', '镜像', '收缩', '重力转移'],
-    devourer: ['吞噬', '再生', '饥饿', '腐蚀']
+    devourer: ['吞噬', '再生', '饥饿', '腐蚀'],
+    speedster: ['极限速度', '连击破坏', '速度吸取', '冲刺模式'],
+    strategist: ['预览封锁', '暂留锁定', '思考限制', '模式干扰']
   };
   return skills[bossId] || [];
+}
+
+function getBossDifficulty(bossId) {
+  const difficulties = {
+    golem: { level: '普通', stars: '⭐⭐' },
+    chronomancer: { level: '困难', stars: '⭐⭐⭐' },
+    warper: { level: '困难', stars: '⭐⭐⭐' },
+    devourer: { level: '普通', stars: '⭐⭐' },
+    speedster: { level: '极难', stars: '⭐⭐⭐⭐' },
+    strategist: { level: '极难', stars: '⭐⭐⭐⭐' }
+  };
+  return difficulties[bossId] || { level: '未知', stars: '?' };
+}
+
+function getBossBuildType(bossId) {
+  const buildTypes = {
+    speedster: 'speed',
+    strategist: 'strategy'
+  };
+  return buildTypes[bossId] || null;
 }
 
 // ==================== 游戏启动 ====================
@@ -363,7 +476,17 @@ function showBossSkillEffect(skillResult) {
     devour: '🍽️',
     regenerate: '❤️',
     hunger: '😈',
-    corruption: '☠️'
+    corruption: '☠️',
+    // 极速者技能
+    extremeSpeed: '💨',
+    comboBreaker: '💥',
+    speedDrain: '🧲',
+    rushMode: '🏃',
+    // 策略大师技能
+    previewBlock: '🚫',
+    holdLock: '🔒',
+    thinkLimit: '⏱️',
+    patternDisrupt: '🔄'
   };
 
   document.getElementById('skillIcon').textContent = icons[skillResult.name] || '⚡';
@@ -380,10 +503,14 @@ function showBossSkillEffect(skillResult) {
 // ==================== 游戏初始化 ====================
 
 function initGame() {
-  // 清理旧游戏
+  // 清理旧游戏 - 确保完全停止旧游戏循环
   if (game) {
     game.pause();
+    game = null; // 释放旧游戏引用
   }
+  
+  // 停止Boss面板更新
+  stopBossPanelUpdate();
 
   // 初始化浮动面板管理器
   initPanelManager();
@@ -402,14 +529,14 @@ function initGame() {
   // 绑定输入
   attachInputHandlers({
     getState: () => game.getState(),
-    onMoveLeft: () => { game.move(-1); game.render(); },
-    onMoveRight: () => { game.move(1); game.render(); },
-    onSoftDrop: () => { game.softDrop(); game.render(); },
-    onRotate: () => { game.rotate(); game.render(); },
-    onRotateReverse: () => { game.rotateReverse(); game.render(); },
-    onHardDrop: () => { game.hardDrop(); game.render(); },
-    onHold: () => { game.holdCurrentPiece(); game.render(); },
-    onTogglePause: () => { game.togglePause(); },
+    onMoveLeft: () => { if (game) { game.move(-1); game.render(); } },
+    onMoveRight: () => { if (game) { game.move(1); game.render(); } },
+    onSoftDrop: () => { if (game) { game.softDrop(); game.render(); } },
+    onRotate: () => { if (game) { game.rotate(); game.render(); } },
+    onRotateReverse: () => { if (game) { game.rotateReverse(); game.render(); } },
+    onHardDrop: () => { if (game) { game.hardDrop(); game.render(); } },
+    onHold: () => { if (game) { game.holdCurrentPiece(); game.render(); } },
+    onTogglePause: () => { if (game) { game.togglePause(); } },
     onUseItem: handleUseItem
   });
 
@@ -460,17 +587,31 @@ function handleUseItem(itemIndex) {
 const originalUpdateByMs = createGame.prototype?.updateByMs;
 
 // 定期更新Boss面板
-setInterval(() => {
-  if (game) {
-    const state = game.getState();
-    if (state.boss && state.boss.isActive) {
-      // 同步Boss HP与剩余分数需求
-      const remainingHp = Math.max(0, state.levelTarget - state.score);
-      state.boss.hp = remainingHp;
-      updateBossPanel(state.boss);
-    }
+let bossPanelInterval = null;
+
+function startBossPanelUpdate() {
+  if (bossPanelInterval) {
+    clearInterval(bossPanelInterval);
   }
-}, 100);
+  bossPanelInterval = setInterval(() => {
+    if (game) {
+      const state = game.getState();
+      if (state.boss && state.boss.isActive) {
+        // 同步Boss HP与剩余分数需求
+        const remainingHp = Math.max(0, state.levelTarget - state.score);
+        state.boss.hp = remainingHp;
+        updateBossPanel(state.boss);
+      }
+    }
+  }, 100);
+}
+
+function stopBossPanelUpdate() {
+  if (bossPanelInterval) {
+    clearInterval(bossPanelInterval);
+    bossPanelInterval = null;
+  }
+}
 
 // ==================== 导出API ====================
 

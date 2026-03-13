@@ -279,6 +279,143 @@ export function skillCorruption(state) {
   };
 }
 
+// ==================== 极速者技能（速攻流专属） ====================
+
+/**
+ * 极速者技能：极限速度 - 极快下落速度
+ */
+export function skillExtremeSpeed(state) {
+  return {
+    name: 'extremeSpeed',
+    message: '极速者释放极限速度！方块极速下落！',
+    visual: 'speedLines',
+    dropInterval: 30,  // 极快下落
+    duration: 8000
+  };
+}
+
+/**
+ * 极速者技能：连击破坏 - 重置连击数
+ */
+export function skillComboBreaker(state) {
+  const oldCombo = state.combo || 0;
+  state.combo = 0;
+  
+  return {
+    name: 'comboBreaker',
+    message: '极速者破坏了你的连击！',
+    visual: 'break',
+    oldCombo: oldCombo
+  };
+}
+
+/**
+ * 极速者技能：速度吸取 - 降低玩家速度加成
+ */
+export function skillSpeedDrain(state) {
+  // 临时降低速攻流效果
+  const originalSpeedMultiplier = state.speedMultiplier || 1.0;
+  state.speedMultiplier = Math.max(1.0, originalSpeedMultiplier * 0.5);
+  
+  return {
+    name: 'speedDrain',
+    message: '极速者吸取了你的速度！',
+    visual: 'drain',
+    originalSpeedMultiplier: originalSpeedMultiplier,
+    duration: 10000
+  };
+}
+
+/**
+ * 极速者技能：冲刺模式 - 短时间内必须快速操作
+ */
+export function skillRushMode(state) {
+  return {
+    name: 'rushMode',
+    message: '极速者进入冲刺模式！快速消行来打断！',
+    visual: 'rush',
+    rushMode: true,
+    duration: 15000,
+    linesToClear: 5  // 需要在时间内消除5行来打断
+  };
+}
+
+// ==================== 策略大师技能（策略流专属） ====================
+
+/**
+ * 策略大师技能：预览封锁 - 隐藏预览方块
+ */
+export function skillPreviewBlock(state) {
+  // 临时减少预览数量
+  const originalPreviewCount = state.nextPieces ? state.nextPieces.length : 1;
+  if (state.nextPieces && state.nextPieces.length > 1) {
+    state.nextPieces = state.nextPieces.slice(0, 1);
+  }
+  
+  return {
+    name: 'previewBlock',
+    message: '策略大师封锁了你的预览！',
+    visual: 'block',
+    originalPreviewCount: originalPreviewCount,
+    duration: 12000
+  };
+}
+
+/**
+ * 策略大师技能：暂留锁定 - 禁用暂留功能
+ */
+export function skillHoldLock(state) {
+  state.holdLocked = true;
+  
+  return {
+    name: 'holdLock',
+    message: '策略大师锁定了你的暂留功能！',
+    visual: 'lock',
+    duration: 10000
+  };
+}
+
+/**
+ * 策略大师技能：思考限制 - 减少锁定延迟
+ */
+export function skillThinkLimit(state) {
+  // 减少锁定延迟，迫使快速决策
+  return {
+    name: 'thinkLimit',
+    message: '策略大师限制了你的思考时间！',
+    visual: 'clock',
+    lockDelay: 200,  // 极短的锁定延迟
+    duration: 8000
+  };
+}
+
+/**
+ * 策略大师技能：模式干扰 - 随机改变方块形状
+ */
+export function skillPatternDisrupt(state) {
+  if (!state.currentPiece) return null;
+  
+  // 随机旋转当前方块
+  const rotations = Math.floor(Math.random() * 4);
+  for (let i = 0; i < rotations; i++) {
+    if (state.currentPiece.shape) {
+      // 顺时针旋转
+      const oldShape = state.currentPiece.shape;
+      const newShape = oldShape[0].map((_, colIndex) => 
+        oldShape.map(row => row[colIndex]).reverse()
+      );
+      state.currentPiece.shape = newShape;
+    }
+  }
+  
+  return {
+    name: 'patternDisrupt',
+    message: '策略大师干扰了你的方块模式！',
+    visual: 'disrupt',
+    rotations: rotations
+  };
+}
+
 // ==================== 技能注册表 ====================
 
 const SKILL_REGISTRY = {
@@ -301,7 +438,17 @@ const SKILL_REGISTRY = {
   devour: skillDevour,
   regenerate: skillRegenerate,
   hunger: skillHunger,
-  corruption: skillCorruption
+  corruption: skillCorruption,
+  // 极速者（速攻流专属）
+  extremeSpeed: skillExtremeSpeed,
+  comboBreaker: skillComboBreaker,
+  speedDrain: skillSpeedDrain,
+  rushMode: skillRushMode,
+  // 策略大师（策略流专属）
+  previewBlock: skillPreviewBlock,
+  holdLock: skillHoldLock,
+  thinkLimit: skillThinkLimit,
+  patternDisrupt: skillPatternDisrupt
 };
 
 /**
@@ -320,8 +467,41 @@ export const BOSS_TYPES = {
   GOLEM: 'golem',
   CHRONOMANCER: 'chronomancer',
   WARPER: 'warper',
-  DEVOURER: 'devourer'
+  DEVOURER: 'devourer',
+  SPEEDSTER: 'speedster',    // 极速者 - 速攻流专属
+  STRATEGIST: 'strategist'   // 策略大师 - 策略流专属
 };
+
+/**
+ * 根据流派获取专属Boss类型
+ * @param {string} buildType - 流派类型 'speed' | 'strategy' | 'balanced'
+ * @returns {string|null} Boss类型或null
+ */
+export function getBuildBossType(buildType) {
+  switch (buildType) {
+    case 'speed':
+      return BOSS_TYPES.SPEEDSTER;
+    case 'strategy':
+      return BOSS_TYPES.STRATEGIST;
+    default:
+      return null;  // 平衡流没有专属Boss
+  }
+}
+
+/**
+ * 获取适合当前流派的Boss类型
+ * @param {string} buildType - 流派类型
+ * @returns {string} Boss类型
+ */
+export function getAppropriateBossType(buildType) {
+  // 优先返回流派专属Boss
+  const buildBoss = getBuildBossType(buildType);
+  if (buildBoss && Math.random() < 0.5) {
+    return buildBoss;
+  }
+  // 否则随机选择普通Boss
+  return randomBossType();
+}
 
 /**
  * 创建 Boss 状态
@@ -449,6 +629,8 @@ export default {
   checkBossDefeated,
   startBossFight,
   endBossFight,
+  getBuildBossType,
+  getAppropriateBossType,
   // 导出所有技能函数（用于测试）
   skillRockStrike,
   skillGravityField,
@@ -465,5 +647,15 @@ export default {
   skillDevour,
   skillRegenerate,
   skillHunger,
-  skillCorruption
+  skillCorruption,
+  // 极速者技能
+  skillExtremeSpeed,
+  skillComboBreaker,
+  skillSpeedDrain,
+  skillRushMode,
+  // 策略大师技能
+  skillPreviewBlock,
+  skillHoldLock,
+  skillThinkLimit,
+  skillPatternDisrupt
 };

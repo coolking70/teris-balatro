@@ -2,6 +2,7 @@ import { COLS, ROWS, BASE_DROP_INTERVAL } from './constants.js';
 import { resetSevenBag } from './piece.js';
 import { config } from './config.js';
 import { getDifficultyMultiplier } from './main.js';
+import { initBuildSystem } from './build.js';
 
 export function createBoard() {
   const board = [];
@@ -19,7 +20,7 @@ export function createInitialState() {
   // 获取难度倍率
   const multiplier = getDifficultyMultiplier ? getDifficultyMultiplier() : 1;
   
-  return {
+  const state = {
     board: createBoard(),
     currentPiece: null,
     nextPiece: null,
@@ -45,8 +46,29 @@ export function createInitialState() {
     maxJokerSlots: config.run.startingJokerSlots, // 最大卡槽数
     items: [],                   // 道具数组
     // Boss 战字段
-    boss: null                   // Boss 状态（null 表示非 Boss 关）
+    boss: null,                  // Boss 状态（null 表示非 Boss 关）
+    // 流派系统字段
+    buildType: 'balanced',       // 当前流派：speed, strategy, balanced
+    speedScore: 0,               // 速攻流分数
+    strategyScore: 0,            // 策略流分数
+    speedMultiplier: 1.0,        // 速度倍率
+    thinkTimeMultiplier: 1.0,    // 思考时间倍率
+    extraPreviewSlots: 0,        // 额外预览槽位
+    extraHoldSlots: 0,           // 额外暂留槽位
+    relaxedClear: 0,             // 宽松消除等级（0=正常，1=空1格，2=空2格）
+    assemblyMode: false,         // 是否处于拼装模式
+    assembledPieces: [],         // 拼装的方块队列
+    gravityPaused: false,        // 重力是否暂停
+    buildEffects: {              // 流派效果缓存
+      speed: { timeFactor: 1.0, scoreMultiplier: 1.0 },
+      strategy: { speedFactor: 1.0, extraPreview: 0 }
+    }
   };
+  
+  // 初始化流派系统
+  initBuildSystem(state);
+  
+  return state;
 }
 
 export function resetState(state) {
