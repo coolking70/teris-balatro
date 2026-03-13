@@ -76,7 +76,19 @@ export function resetState(state) {
   resetSevenBag();
   
   const fresh = createInitialState();
+  
+  // 深拷贝所有状态字段，确保完全重置
   Object.keys(fresh).forEach((key) => {
-    state[key] = fresh[key];
+    const value = fresh[key];
+    if (Array.isArray(value)) {
+      // 数组需要深拷贝
+      state[key] = JSON.parse(JSON.stringify(value));
+    } else if (value !== null && typeof value === 'object') {
+      // 对象需要深拷贝
+      state[key] = JSON.parse(JSON.stringify(value));
+    } else {
+      // 基本类型直接赋值
+      state[key] = value;
+    }
   });
 }
