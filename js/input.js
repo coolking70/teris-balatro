@@ -74,8 +74,9 @@ export function attachInputHandlers({
         break;
       case 'p':
       case 'P':
+        const wasPaused = state.isPaused;
         onTogglePause();
-        if (state.isPaused) {
+        if (wasPaused) {
           playSound('resume');
         } else {
           playSound('pause');

@@ -3,47 +3,44 @@
  * 实现速攻流和策略流的检测与效果应用
  */
 
-import { JOKER_DEFINITIONS } from './joker/index.js';
-
 // 流派配置
 export const BUILD_CONFIG = {
   // 速攻流卡牌ID列表
   speedCards: [
-    'speedDrop',      // 极速下落
-    'reactionMaster', // 反应大师
-    'comboFrenzy',    // 连击狂热
-    'relaxedClear',   // 宽松消除
-    'lightningChain', // 闪电链
-    'timeCompress'    // 时间压缩
+    'speedster',
+    'lightningCombo',
+    'hardDropMaster',
+    'timeCompression',
+    'chainExpert',
+    'speedDemon'
   ],
   
   // 策略流卡牌ID列表
   strategyCards: [
-    'deepThought',    // 深谋远虑
-    'previewExpert',  // 预览专家
-    'holdMaster',     // 暂留大师
-    'perfectPlan',    // 完美规划
-    'delayedClear',   // 延迟结算
-    'timeFreeze'      // 时空冻结
+    'strategist',
+    'layoutMaster',
+    'tSpinExpert',
+    'deepThinker',
+    'assemblyMaster',
+    'perfectPlanner'
   ],
   
   // 速攻流道具ID列表
   speedItems: [
-    'gravityAccelerator', // 重力加速器
-    'reactionPotion',     // 反应药剂
-    'comboCounter',       // 连击计数器
-    'speedBoots',         // 速度之靴
-    'turboBoost'          // 涡轮增压
+    'speedPotion',
+    'comboAccelerator',
+    'hardDropEnhancer',
+    'lockReducer',
+    'speedRush'
   ],
   
   // 策略流道具ID列表
   strategyItems: [
-    'crystalBall',        // 水晶球
-    'timeHourglass',      // 时间沙漏
-    'multiHold',          // 多重暂留
-    'assemblyPlatform',   // 拼装平台
-    'foresightPotion',    // 预知药水
-    'timeStopper'         // 时间停止器
+    'thinkTimeExtend',
+    'previewExtender',
+    'holdExtender',
+    'tSpinHelper',
+    'assemblyStarter'
   ],
   
   // 稀有度分数

@@ -45,6 +45,7 @@ export function createInitialState() {
     jokers: [],                  // 小丑卡数组
     maxJokerSlots: config.run.startingJokerSlots, // 最大卡槽数
     items: [],                   // 道具数组
+    boardHistory: [],            // 棋盘历史（用于时间倒流）
     // Boss 战字段
     boss: null,                  // Boss 状态（null 表示非 Boss 关）
     // 流派系统字段
@@ -59,6 +60,22 @@ export function createInitialState() {
     assemblyMode: false,         // 是否处于拼装模式
     assembledPieces: [],         // 拼装的方块队列
     gravityPaused: false,        // 重力是否暂停
+    timeStopActive: false,       // 时间停止是否生效
+    timeStopEndTime: null,       // 时间停止结束时间
+    extraPreviewCount: 0,        // 额外预览数量（来自消耗品）
+    comboEngineBonus: 0,         // 连击倍率额外增益
+    hardDropBonus: 0,            // 硬降额外分数
+    hardDropMultiplier: 1,       // 硬降分数倍率
+    lockDelayMultiplier: 1,      // 锁定延迟倍率
+    scoreMultiplier: 1,          // 全局得分倍率
+    comboProtected: false,       // 一次性连击保护
+    usedHoldOrPreview: false,    // 当前方块周期中是否使用过暂留/预览
+    lastActionWasHardDrop: false,// 上次锁定是否硬降
+    currentPieceSpawnTime: 0,    // 当前方块生成时间
+    lastClearTime: 0,            // 最近一次消行时间
+    synthesisCores: 0,
+    energyShards: 0,
+    enhancementEssences: 0,
     buildEffects: {              // 流派效果缓存
       speed: { timeFactor: 1.0, scoreMultiplier: 1.0 },
       strategy: { speedFactor: 1.0, extraPreview: 0 }

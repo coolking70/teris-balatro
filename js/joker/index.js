@@ -541,10 +541,16 @@ export function createJoker(jokerId, level = 1) {
     console.warn(`Unknown joker: ${jokerId}`);
     return null;
   }
-  return {
+  const instance = {
     ...def,
     instanceId: `${jokerId}_${Date.now()}_${Math.random()}`,
     level: level
+  };
+
+  instance.description = generateDescription(instance) || def.description;
+
+  return {
+    ...instance
   };
 }
 
@@ -562,6 +568,7 @@ export function upgradeJoker(joker) {
   }
   
   joker.level += 1;
+  joker.description = generateDescription(joker) || joker.description;
   return { 
     success: true, 
     message: `${joker.name} 升级到 Lv.${joker.level}`,
@@ -580,13 +587,14 @@ export function getUpgradeCost(joker) {
   const baseCost = {
     common: 10,
     uncommon: 20,
-    rare: 40
+    rare: 40,
+    legendary: 80
   };
   
   const rarity = joker.rarity || 'common';
   const levelMultiplier = joker.level || 1;
   
-  return baseCost[rarity] * levelMultiplier;
+  return (baseCost[rarity] || baseCost.common) * levelMultiplier;
 }
 
 /**

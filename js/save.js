@@ -4,6 +4,34 @@
 const SAVE_KEY = 'tetris_roguelike_save';
 const SAVE_VERSION = 1;
 
+function serializePiece(piece) {
+  if (!piece) return null;
+  return {
+    type: piece.type,
+    x: piece.x,
+    y: piece.y,
+    rotation: piece.rotation || 0
+  };
+}
+
+function restorePiece(savedPiece, PieceClass) {
+  if (!savedPiece || !PieceClass) return null;
+
+  const piece = new PieceClass(savedPiece.type);
+  const rotation = savedPiece.rotation || 0;
+
+  for (let i = 0; i < rotation; i++) {
+    if (typeof piece.rotateShape === 'function') {
+      piece.shape = piece.rotateShape(piece.shape);
+    }
+  }
+
+  piece.rotation = rotation;
+  piece.x = savedPiece.x;
+  piece.y = savedPiece.y;
+  return piece;
+}
+
 /**
  * 保存游戏状态
  */
@@ -21,30 +49,36 @@ export function saveGame(state) {
       levelTarget: state.levelTarget,
       combo: state.combo,
       btb: state.btb,
-      maxJokerSlots: state.maxJokerSlots
+      maxJokerSlots: state.maxJokerSlots,
+      buildType: state.buildType,
+      speedScore: state.speedScore,
+      strategyScore: state.strategyScore,
+      speedMultiplier: state.speedMultiplier,
+      thinkTimeMultiplier: state.thinkTimeMultiplier,
+      extraPreviewSlots: state.extraPreviewSlots,
+      extraHoldSlots: state.extraHoldSlots,
+      relaxedClear: state.relaxedClear,
+      scoreMultiplier: state.scoreMultiplier,
+      hardDropBonus: state.hardDropBonus,
+      hardDropMultiplier: state.hardDropMultiplier,
+      lockDelayMultiplier: state.lockDelayMultiplier,
+      comboEngineBonus: state.comboEngineBonus,
+      synthesisCores: state.synthesisCores || 0,
+      energyShards: state.energyShards || 0,
+      enhancementEssences: state.enhancementEssences || 0
     },
     jokers: state.jokers.map(j => ({
       id: j.id,
-      name: j.name,
-      rarity: j.rarity
+      level: j.level || 1
     })),
     items: state.items ? state.items.map(i => ({
       id: i.id,
-      name: i.name,
-      type: i.type
+      count: i.count || 1
     })) : [],
     board: state.board,
-    currentPiece: state.currentPiece ? {
-      type: state.currentPiece.type,
-      x: state.currentPiece.x,
-      y: state.currentPiece.y
-    } : null,
-    nextPiece: state.nextPiece ? {
-      type: state.nextPiece.type
-    } : null,
-    holdPiece: state.holdPiece ? {
-      type: state.holdPiece.type
-    } : null
+    currentPiece: serializePiece(state.currentPiece),
+    nextPiece: serializePiece(state.nextPiece),
+    holdPiece: serializePiece(state.holdPiece)
   };
   
   try {
@@ -85,19 +119,36 @@ export function loadGame(state, PieceClass, ITEM_DEFS, createJokerFn) {
       state.combo = saveData.run.combo;
       state.btb = saveData.run.btb;
       state.maxJokerSlots = saveData.run.maxJokerSlots;
+      state.buildType = saveData.run.buildType || 'balanced';
+      state.speedScore = saveData.run.speedScore || 0;
+      state.strategyScore = saveData.run.strategyScore || 0;
+      state.speedMultiplier = saveData.run.speedMultiplier || 1;
+      state.thinkTimeMultiplier = saveData.run.thinkTimeMultiplier || 1;
+      state.extraPreviewSlots = saveData.run.extraPreviewSlots || 0;
+      state.extraHoldSlots = saveData.run.extraHoldSlots || 0;
+      state.relaxedClear = saveData.run.relaxedClear || 0;
+      state.scoreMultiplier = saveData.run.scoreMultiplier || 1;
+      state.hardDropBonus = saveData.run.hardDropBonus || 0;
+      state.hardDropMultiplier = saveData.run.hardDropMultiplier || 1;
+      state.lockDelayMultiplier = saveData.run.lockDelayMultiplier || 1;
+      state.comboEngineBonus = saveData.run.comboEngineBonus || 0;
+      state.synthesisCores = saveData.run.synthesisCores || 0;
+      state.energyShards = saveData.run.energyShards || 0;
+      state.enhancementEssences = saveData.run.enhancementEssences || 0;
     }
     
     // 恢复小丑卡
     if (saveData.jokers && Array.isArray(saveData.jokers) && createJokerFn) {
-      state.jokers = saveData.jokers.map(j => createJokerFn(j.id));
+      state.jokers = saveData.jokers.map(j => createJokerFn(j.id, j.level || 1)).filter(Boolean);
     }
     
     // 恢复道具
     if (saveData.items && Array.isArray(saveData.items) && ITEM_DEFS) {
       state.items = saveData.items.map(i => ({
         ...ITEM_DEFS[i.id],
-        instanceId: `${i.id}_loaded_${Date.now()}`
-      }));
+        instanceId: `${i.id}_loaded_${Date.now()}_${Math.random()}`,
+        count: i.count || 1
+      })).filter(item => item && item.id);
     }
     
     // 恢复棋盘
@@ -107,19 +158,17 @@ export function loadGame(state, PieceClass, ITEM_DEFS, createJokerFn) {
     
     // 恢复当前方块
     if (saveData.currentPiece && PieceClass) {
-      state.currentPiece = new PieceClass(saveData.currentPiece.type);
-      state.currentPiece.x = saveData.currentPiece.x;
-      state.currentPiece.y = saveData.currentPiece.y;
+      state.currentPiece = restorePiece(saveData.currentPiece, PieceClass);
     }
     
     // 恢复下一个方块
     if (saveData.nextPiece && PieceClass) {
-      state.nextPiece = new PieceClass(saveData.nextPiece.type);
+      state.nextPiece = restorePiece(saveData.nextPiece, PieceClass);
     }
     
     // 恢复暂留方块
     if (saveData.holdPiece && PieceClass) {
-      state.holdPiece = new PieceClass(saveData.holdPiece.type);
+      state.holdPiece = restorePiece(saveData.holdPiece, PieceClass);
     }
     
     return { success: true, message: '游戏已加载', saveData };
