@@ -6,83 +6,62 @@ import { randomJoker, createJoker } from './joker/index.js';
 import { startBossFight, endBossFight, randomBossType, getAppropriateBossType, BOSS_TYPES } from './boss.js';
 import { getDifficultyMultiplier } from './main.js';
 import { detectBuildType } from './build.js';
+import { ITEM_DEFINITIONS, createItem, getGeneralItems, getItemsByBuildType } from './item.js';
 
-// 道具定义（简化版）
-export const ITEM_DEFINITIONS = {
-  // 消耗品
-  bomb: {
-    id: 'bomb',
-    name: '方块炸弹',
-    type: 'consumable',
-    rarity: 'common',
-    description: '消除 3x3 范围内的方块'
-  },
-  rowClear: {
-    id: 'rowClear',
-    name: '行消除器',
-    type: 'consumable',
-    rarity: 'uncommon',
-    description: '消除一行'
-  },
-  timeStop: {
-    id: 'timeStop',
-    name: '时间停止',
-    type: 'consumable',
-    rarity: 'uncommon',
-    description: '停止时间 10 秒'
-  },
-  preview: {
-    id: 'preview',
-    name: '预览扩展',
-    type: 'consumable',
-    rarity: 'common',
-    description: '显示下 3 个方块'
-  },
-  // 被动
-  slotExpand: {
-    id: 'slotExpand',
-    name: '卡槽扩展',
-    type: 'passive',
-    rarity: 'uncommon',
-    description: '增加 1 个小丑卡槽'
-  },
-  coinBag: {
-    id: 'coinBag',
-    name: '金币袋',
-    type: 'passive',
-    rarity: 'common',
-    description: '初始 +20 金币'
-  },
-  comboEngine: {
-    id: 'comboEngine',
-    name: '连击引擎',
-    type: 'passive',
-    rarity: 'uncommon',
-    description: '连击倍率 +0.2'
-  },
-  hardDrop: {
-    id: 'hardDrop',
-    name: '硬降专家',
-    type: 'passive',
-    rarity: 'common',
-    description: '硬降每格 +2 分'
-  },
-  // 主动
-  swap: {
-    id: 'swap',
-    name: '方块交换器',
-    type: 'active',
-    rarity: 'common',
-    description: '交换当前方块和下一个'
-  },
-  rewind: {
-    id: 'rewind',
-    name: '时间倒流',
-    type: 'active',
-    rarity: 'uncommon',
-    description: '回到上一步'
+export const RUN_ITEM_POOL = [
+  'bomb',
+  'rowClear',
+  'timeStop',
+  'preview',
+  'slotExpand',
+  'coinBag',
+  'comboEngine',
+  'hardDrop',
+  'swap',
+  'rewind'
+];
+
+export function getEligibleRunItemIds(state) {
+  const generalIds = RUN_ITEM_POOL.filter((itemId) => !ITEM_DEFINITIONS[itemId]?.buildType);
+  const buildType = state?.buildType || 'balanced';
+
+  if (buildType === 'balanced') {
+    return generalIds;
   }
-};
+
+  const buildSpecificIds = getItemsByBuildType(buildType)
+    .map((item) => item.id)
+    .filter((itemId) => !generalIds.includes(itemId));
+
+  return [...generalIds, ...buildSpecificIds];
+}
+
+function pickEligibleRunItem(state) {
+  const eligibleIds = getEligibleRunItemIds(state);
+  if (eligibleIds.length === 0) {
+    return createItem('bomb');
+  }
+
+  const randomItemKey = eligibleIds[Math.floor(Math.random() * eligibleIds.length)];
+  return createItem(randomItemKey);
+}
+
+function acquireItem(state, item) {
+  if (!item) {
+    return { success: false, message: '道具不存在' };
+  }
+
+  if (item.type === 'passive' || item.type === 'material') {
+    if (typeof item.onAcquire === 'function') {
+      return item.onAcquire(state);
+    }
+    return { success: true, message: `获得道具：${item.name}` };
+  }
+
+  if (!state.items) state.items = [];
+  state.items.push(item);
+  return { success: true, message: `获得道具：${item.name}` };
+}
 
 /**
  * 创建奖励池（3 选 1）
@@ -103,12 +82,10 @@ export function createRewardPool(state) {
         description: joker.description
       });
     } else {
-      const itemKeys = Object.keys(ITEM_DEFINITIONS);
-      const randomItemKey = itemKeys[Math.floor(Math.random() * itemKeys.length)];
-      const item = ITEM_DEFINITIONS[randomItemKey];
+      const item = pickEligibleRunItem(state);
       rewards.push({
         type: 'item',
-        data: { ...item, instanceId: `${randomItemKey}_${Date.now()}_${Math.random()}` },
+        data: item,
         displayName: item.name,
         description: item.description
       });
@@ -130,19 +107,7 @@ export function applyReward(state, reward) {
       return { success: false, message: '卡槽已满！' };
     }
   } else if (reward.type === 'item') {
-    if (!state.items) state.items = [];
-    state.items.push(reward.data);
-    
-    // 立即生效的被动效果
-    if (reward.data.type === 'passive') {
-      if (reward.data.id === 'slotExpand') {
-        state.maxJokerSlots += 1;
-      } else if (reward.data.id === 'coinBag') {
-        state.gold += 20;
-      }
-    }
-    
-    return { success: true, message: `获得道具：${reward.data.name}` };
+    return acquireItem(state, reward.data);
   }
   return { success: false, message: '未知奖励类型' };
 }
@@ -232,19 +197,13 @@ export function buyItem(state, item) {
   }
   
   state.gold -= itemCost;
-  
-  if (!state.items) state.items = [];
-  state.items.push(item);
-  
-  // 立即生效的被动效果
-  if (item.type === 'passive') {
-    if (item.id === 'slotExpand') {
-      state.maxJokerSlots += 1;
-    } else if (item.id === 'coinBag') {
-      state.gold += 20; // 实际净赚 -10
-    }
+
+  const result = acquireItem(state, item);
+  if (!result.success) {
+    state.gold += itemCost;
+    return result;
   }
-  
+
   return { success: true, message: `购买成功：${item.name}` };
 }
 
@@ -315,5 +274,7 @@ export default {
   levelFail,
   buyItem,
   useConsumable,
-  ITEM_DEFINITIONS
+  ITEM_DEFINITIONS,
+  RUN_ITEM_POOL,
+  getEligibleRunItemIds
 };

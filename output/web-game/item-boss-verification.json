@@ -1,0 +1,48 @@
+{
+  "errors": [],
+  "items": {
+    "rowResult": {
+      "success": true,
+      "message": "消除了一行",
+      "row": 19
+    },
+    "beforeFilled": 10,
+    "afterFilled": 0,
+    "previewResult": {
+      "success": true,
+      "message": "预览扩展已激活",
+      "extraCount": 3
+    },
+    "previewBefore": 1,
+    "previewAfter": 4,
+    "nextCanvasHeight": 352,
+    "rewindResult": {
+      "success": true,
+      "message": "时间倒流！"
+    },
+    "rewindSourceX": 4,
+    "rewindAfterX": 4,
+    "swapResult": {
+      "success": true,
+      "message": "方块已交换"
+    },
+    "swapBeforeCurrent": "Z",
+    "swapBeforeNext": "S",
+    "swapAfterCurrent": "S",
+    "swapAfterNext": "Z"
+  },
+  "boss": {
+    "top": 75,
+    "height": 75,
+    "nameTop": 87,
+    "nameBottom": 105,
+    "nameText": "测试Boss"
+  },
+  "skill": {
+    "visibleDisplay": "block",
+    "width": 176.94287109375,
+    "height": 76.22979736328125,
+    "top": 135.11090087890625,
+    "hiddenDisplay": "none"
+  }
+}

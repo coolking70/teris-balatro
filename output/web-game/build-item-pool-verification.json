@@ -1,0 +1,168 @@
+{
+  "balanced": [
+    {
+      "id": "bomb",
+      "buildType": "general"
+    },
+    {
+      "id": "rowClear",
+      "buildType": "general"
+    },
+    {
+      "id": "timeStop",
+      "buildType": "general"
+    },
+    {
+      "id": "preview",
+      "buildType": "general"
+    },
+    {
+      "id": "slotExpand",
+      "buildType": "general"
+    },
+    {
+      "id": "coinBag",
+      "buildType": "general"
+    },
+    {
+      "id": "comboEngine",
+      "buildType": "general"
+    },
+    {
+      "id": "hardDrop",
+      "buildType": "general"
+    },
+    {
+      "id": "swap",
+      "buildType": "general"
+    },
+    {
+      "id": "rewind",
+      "buildType": "general"
+    }
+  ],
+  "speed": [
+    {
+      "id": "bomb",
+      "buildType": "general"
+    },
+    {
+      "id": "rowClear",
+      "buildType": "general"
+    },
+    {
+      "id": "timeStop",
+      "buildType": "general"
+    },
+    {
+      "id": "preview",
+      "buildType": "general"
+    },
+    {
+      "id": "slotExpand",
+      "buildType": "general"
+    },
+    {
+      "id": "coinBag",
+      "buildType": "general"
+    },
+    {
+      "id": "comboEngine",
+      "buildType": "general"
+    },
+    {
+      "id": "hardDrop",
+      "buildType": "general"
+    },
+    {
+      "id": "swap",
+      "buildType": "general"
+    },
+    {
+      "id": "rewind",
+      "buildType": "general"
+    },
+    {
+      "id": "speedPotion",
+      "buildType": "speed"
+    },
+    {
+      "id": "comboAccelerator",
+      "buildType": "speed"
+    },
+    {
+      "id": "hardDropEnhancer",
+      "buildType": "speed"
+    },
+    {
+      "id": "lockReducer",
+      "buildType": "speed"
+    },
+    {
+      "id": "speedRush",
+      "buildType": "speed"
+    }
+  ],
+  "strategy": [
+    {
+      "id": "bomb",
+      "buildType": "general"
+    },
+    {
+      "id": "rowClear",
+      "buildType": "general"
+    },
+    {
+      "id": "timeStop",
+      "buildType": "general"
+    },
+    {
+      "id": "preview",
+      "buildType": "general"
+    },
+    {
+      "id": "slotExpand",
+      "buildType": "general"
+    },
+    {
+      "id": "coinBag",
+      "buildType": "general"
+    },
+    {
+      "id": "comboEngine",
+      "buildType": "general"
+    },
+    {
+      "id": "hardDrop",
+      "buildType": "general"
+    },
+    {
+      "id": "swap",
+      "buildType": "general"
+    },
+    {
+      "id": "rewind",
+      "buildType": "general"
+    },
+    {
+      "id": "thinkTimeExtend",
+      "buildType": "strategy"
+    },
+    {
+      "id": "previewExtender",
+      "buildType": "strategy"
+    },
+    {
+      "id": "holdExtender",
+      "buildType": "strategy"
+    },
+    {
+      "id": "tSpinHelper",
+      "buildType": "strategy"
+    },
+    {
+      "id": "assemblyStarter",
+      "buildType": "strategy"
+    }
+  ]
+}

@@ -5,17 +5,106 @@ import { collision, clearLines, placePiece } from './board.js';
 import { updateBoss, checkBossDefeated, endBossFight, startBossFight } from './boss.js';
 import { playSound } from './audio.js';
 import { applyBuildEffects, canClearLineRelaxed } from './build.js';
+import { checkTimeStop, saveBoardHistory } from './item.js';
 
 export function createGame({ renderer, nextPieceFactory = randomPiece, resetPieceSource = resetSevenBag, onLevelComplete = null, animationManager = null, onBossSkill = null }) {
   const state = createInitialState();
   let rafId = null;
   let lastTime = 0;
+  let frameAccumulator = 0;
   let isPausedExternally = false; // 外部暂停（奖励界面等）
   let levelCompleteCallback = onLevelComplete;
   let bossSkillCallback = onBossSkill;
+  const pendingTimeouts = new Set();
+
+  function scheduleTimeout(callback, delay) {
+    const timeoutId = setTimeout(() => {
+      pendingTimeouts.delete(timeoutId);
+      callback();
+    }, delay);
+    pendingTimeouts.add(timeoutId);
+    return timeoutId;
+  }
+
+  function clearPendingTimeouts() {
+    pendingTimeouts.forEach((timeoutId) => clearTimeout(timeoutId));
+    pendingTimeouts.clear();
+  }
+
+  function resetLoopTiming() {
+    lastTime = 0;
+    frameAccumulator = 0;
+  }
 
   function isOnGround() {
     return collision(state, state.currentPiece, 0, 1);
+  }
+
+  function clonePiece(piece, { preservePosition = false } = {}) {
+    if (!piece) return null;
+    const cloned = new Piece(piece.type);
+    const rotation = piece.rotation || 0;
+    for (let i = 0; i < rotation; i++) {
+      cloned.shape = cloned.rotateShape(cloned.shape);
+    }
+    cloned.rotation = rotation;
+    if (preservePosition) {
+      cloned.x = piece.x;
+      cloned.y = piece.y;
+    }
+    return cloned;
+  }
+
+  function syncHoldState() {
+    const holdCapacity = Math.max(1, 1 + (state.extraHoldSlots || 0));
+    if (!Array.isArray(state.holdQueue)) {
+      state.holdQueue = [];
+    }
+    if (state.holdQueue.length === 0 && state.holdPiece) {
+      state.holdQueue.push(clonePiece(state.holdPiece));
+    }
+    if (state.holdQueue.length > holdCapacity) {
+      state.holdQueue = state.holdQueue.slice(0, holdCapacity);
+    }
+    state.holdPiece = state.holdQueue[0] || null;
+  }
+
+  function getAssemblyCapacity() {
+    return Math.max(3, 1 + Math.floor((state.strategyScore || 0) / 5));
+  }
+
+  function syncAssemblyState() {
+    if (!Array.isArray(state.assembledPieces)) {
+      state.assembledPieces = [];
+    }
+    if (!Array.isArray(state.assemblyQueue)) {
+      state.assemblyQueue = [];
+    }
+  }
+
+  function getPreviewCount() {
+    return Math.max(1, 1 + (state.extraPreviewSlots || 0) + (state.extraPreviewCount || 0));
+  }
+
+  function syncPreviewState() {
+    const targetCount = getPreviewCount();
+    if (!Array.isArray(state.previewQueue)) {
+      state.previewQueue = [];
+    }
+    while (state.previewQueue.length < targetCount) {
+      state.previewQueue.push(nextPieceFactory());
+    }
+    if (state.previewQueue.length > targetCount) {
+      state.previewQueue = state.previewQueue.slice(0, targetCount);
+    }
+    state.nextPiece = state.previewQueue[0] || null;
+  }
+
+  function takeNextPiece() {
+    syncPreviewState();
+    const next = state.previewQueue.shift() || nextPieceFactory();
+    syncPreviewState();
+    return next;
   }
 
   function startLock() {
@@ -30,6 +119,7 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
   }
 
   function performLock() {
+    saveBoardHistory(state);
     placePiece(state, state.currentPiece);
     playSound('lock');
     
@@ -78,10 +168,12 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
       }
     }
 
-    state.currentPiece = state.nextPiece;
-    state.nextPiece = nextPieceFactory();
+    syncAssemblyState();
+    const queuedAssemblyPiece = state.assemblyQueue.shift() || null;
+    state.currentPiece = queuedAssemblyPiece || takeNextPiece();
     state.canHold = true;
     resetLock();
+    syncHoldState();
 
     renderer.drawNextPiece(state);
     renderer.drawHoldPiece(state);
@@ -115,10 +207,15 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
 
   function updateByMs(ms) {
     if (state.isPaused || state.isGameOver || isPausedExternally || !state.currentPiece) return;
+
+    if (checkTimeStop(state)) {
+      updateLock(ms);
+      return;
+    }
     
     // 检查重力是否暂停（策略流拼装模式）
     if (state.gravityPaused) {
-      updateLock(ms);
+      resetLock();
       return;
     }
     
@@ -196,7 +293,6 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
   // 帧率限制配置
   const TARGET_FPS = 60;
   const FRAME_INTERVAL = 1000 / TARGET_FPS;
-  let frameAccumulator = 0;
 
   function loop(now) {
     const delta = now - lastTime;
@@ -219,6 +315,7 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
 
   function startLoop() {
     stopLoop();
+    resetLoopTiming();
     lastTime = performance.now();
     rafId = requestAnimationFrame(loop);
   }
@@ -228,6 +325,7 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
       cancelAnimationFrame(rafId);
       rafId = null;
     }
+    resetLoopTiming();
   }
 
   function gameOver() {
@@ -240,6 +338,7 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
   function startGame() {
     // 确保停止旧的游戏循环
     stopLoop();
+    clearPendingTimeouts();
     
     // 完全重置游戏状态
     resetState(state);
@@ -250,9 +349,13 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
       animationManager.reset();
     }
     
-    // 生成新的当前方块和下一个方块
-    state.currentPiece = nextPieceFactory();
-    state.nextPiece = nextPieceFactory();
+    state.previewQueue = [];
+    state.holdQueue = [];
+    state.assemblyQueue = [];
+    syncPreviewState();
+    syncHoldState();
+    state.currentPiece = takeNextPiece();
+    saveBoardHistory(state);
 
     renderer.hideGameOver();
     renderer.updateStats(state);
@@ -306,7 +409,7 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
       return false;
     }
     state.currentPiece.y++;
-    state.score += 1;
+    state.score += 1 * (state.scoreMultiplier || 1);
     renderer.updateStats(state);
     resetLock();
     if (isOnGround()) startLock();
@@ -314,9 +417,14 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
   }
 
   function hardDrop() {
+    if (state.assemblyMode) {
+      deployAssemblySequence(true);
+      return;
+    }
+
     while (!collision(state, state.currentPiece, 0, 1)) {
       state.currentPiece.y++;
-      state.score += 2;
+      state.score += (2 * (state.hardDropMultiplier || 1)) + (state.hardDropBonus || 0);
     }
     renderer.updateStats(state);
     resetLock();
@@ -324,22 +432,79 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
   }
 
   function holdCurrentPiece() {
-    if (!state.canHold) return;
-    const currentType = state.currentPiece.type;
+    if (!state.canHold || state.holdLocked) return;
+    if (state.assemblyMode) {
+      storeCurrentPieceForAssembly();
+      return;
+    }
 
-    if (state.holdPiece) {
-      state.currentPiece = new Piece(state.holdPiece.type);
-      state.holdPiece = new Piece(currentType);
+    syncHoldState();
+    const holdCapacity = Math.max(1, 1 + (state.extraHoldSlots || 0));
+    const currentHoldPiece = clonePiece(state.currentPiece);
+
+    if (state.holdQueue.length >= holdCapacity && state.holdQueue.length > 0) {
+      const swapPiece = state.holdQueue.shift();
+      state.currentPiece = clonePiece(swapPiece);
+      state.holdQueue.push(currentHoldPiece);
     } else {
-      state.holdPiece = new Piece(currentType);
-      state.currentPiece = state.nextPiece;
-      state.nextPiece = nextPieceFactory();
+      state.holdQueue.push(currentHoldPiece);
+      state.currentPiece = takeNextPiece();
       renderer.drawNextPiece(state);
     }
 
     state.canHold = false;
     resetLock();
+    syncHoldState();
     renderer.drawHoldPiece(state);
+  }
+
+  function storeCurrentPieceForAssembly() {
+    if (!state.assemblyMode || !state.currentPiece) return false;
+
+    syncAssemblyState();
+    if (state.assembledPieces.length >= getAssemblyCapacity()) {
+      return false;
+    }
+
+    state.assembledPieces.push(clonePiece(state.currentPiece, { preservePosition: true }));
+
+    if (state.assembledPieces.length >= getAssemblyCapacity()) {
+      return deployAssemblySequence(false);
+    }
+
+    state.currentPiece = takeNextPiece();
+    state.canHold = true;
+    resetLock();
+    syncHoldState();
+    renderer.drawNextPiece(state);
+    renderer.drawHoldPiece(state);
+    return true;
+  }
+
+  function deployAssemblySequence(includeCurrentPiece = true) {
+    if (!state.assemblyMode) return false;
+
+    syncAssemblyState();
+    if (includeCurrentPiece && state.currentPiece && state.assembledPieces.length < getAssemblyCapacity()) {
+      state.assembledPieces.push(clonePiece(state.currentPiece, { preservePosition: true }));
+    }
+
+    if (state.assembledPieces.length === 0) {
+      return false;
+    }
+
+    state.assemblyQueue = state.assembledPieces.map((piece) => clonePiece(piece, { preservePosition: true }));
+    state.assembledPieces = [];
+    state.assemblyMode = false;
+    state.gravityPaused = false;
+    state.currentPiece = state.assemblyQueue.shift() || takeNextPiece();
+    state.canHold = true;
+    resetLock();
+    syncHoldState();
+    renderer.drawNextPiece(state);
+    renderer.drawHoldPiece(state);
+    renderer.updateStats(state);
+    return true;
   }
 
   function togglePause() {
@@ -363,6 +528,15 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
     renderer.draw(state);
   }
 
+  function refreshDerivedState() {
+    syncPreviewState();
+    syncHoldState();
+    syncAssemblyState();
+    renderer.updateStats(state);
+    renderer.drawNextPiece(state);
+    renderer.drawHoldPiece(state);
+  }
+
   function getState() {
     return state;
   }
@@ -382,7 +556,7 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
       const originalInterval = state.dropInterval;
       state.dropInterval = skillResult.dropInterval;
       // 技能持续后恢复
-      setTimeout(() => {
+      scheduleTimeout(() => {
         state.dropInterval = originalInterval;
       }, skillResult.duration || 10000);
     }
@@ -403,7 +577,7 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
     // 处理时间冻结（暂停当前方块）
     if (skillResult.freezePiece) {
       state.isPaused = true;
-      setTimeout(() => {
+      scheduleTimeout(() => {
         state.isPaused = false;
       }, skillResult.duration || 5000);
     }
@@ -412,14 +586,64 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
     if (skillResult.lockDelayMultiplier) {
       // 锁定延迟在 updateLock 中使用，这里可以添加状态标记
       state.lockDelayMultiplier = skillResult.lockDelayMultiplier;
-      setTimeout(() => {
+      scheduleTimeout(() => {
         state.lockDelayMultiplier = 1;
       }, skillResult.duration || 8000);
     }
 
     // 处理下一个方块变化
     if (skillResult.changeNextPiece) {
-      state.nextPiece = nextPieceFactory();
+      syncPreviewState();
+      state.previewQueue[0] = nextPieceFactory();
+      syncPreviewState();
+      renderer.drawNextPiece(state);
+    }
+
+    if (skillResult.previewBlocked) {
+      state.previewBlocked = true;
+      renderer.drawNextPiece(state);
+      scheduleTimeout(() => {
+        state.previewBlocked = false;
+        renderer.drawNextPiece(state);
+      }, skillResult.duration || 12000);
+    }
+
+    if (skillResult.lockDelay) {
+      const originalDelayMultiplier = state.lockDelayMultiplier || 1;
+      state.lockDelayMultiplier = skillResult.lockDelay / LOCK_DELAY;
+      scheduleTimeout(() => {
+        state.lockDelayMultiplier = originalDelayMultiplier;
+      }, skillResult.duration || 8000);
+    }
+
+    if (skillResult.duration && skillResult.name === 'holdLock') {
+      scheduleTimeout(() => {
+        state.holdLocked = false;
+      }, skillResult.duration);
+    }
+
+    if (skillResult.rushMode) {
+      scheduleTimeout(() => {
+        state.rushMode = false;
+      }, skillResult.duration);
+    }
+
+    if (skillResult.shiftGravity) {
+      scheduleTimeout(() => {
+        state.shiftGravity = false;
+      }, skillResult.duration);
+    }
+
+    if (skillResult.name === 'holdLock') {
+      state.holdLocked = true;
+    }
+
+    if (skillResult.name === 'rushMode') {
+      state.rushMode = true;
+    }
+
+    if (skillResult.name === 'gravityShift') {
+      state.shiftGravity = true;
       renderer.drawNextPiece(state);
     }
   }
@@ -436,8 +660,16 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
     pause,
     resume,
     advanceTime,
+    refreshDerivedState,
     getState,
     setOnLevelComplete,
-    render: () => renderer.draw(state)
+    render: () => renderer.draw(state),
+    destroy: () => {
+      stopLoop();
+      clearPendingTimeouts();
+      isPausedExternally = true;
+      state.isPaused = false;
+      state.currentPiece = null;
+    }
   };
 }

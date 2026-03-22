@@ -52,16 +52,107 @@ function drawGlowingBlock(ctx, x, y, color, size = BLOCK_SIZE, glowIntensity = 0
   drawBlock(ctx, x, y, color, size);
 }
 
+function colorWithAlpha(hexColor, alpha) {
+  const normalized = hexColor.replace('#', '');
+  const safeAlpha = Math.max(0, Math.min(1, alpha));
+  if (normalized.length !== 6) {
+    return hexColor;
+  }
+  const r = parseInt(normalized.slice(0, 2), 16);
+  const g = parseInt(normalized.slice(2, 4), 16);
+  const b = parseInt(normalized.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${safeAlpha})`;
+}
+
 export function createRenderer({ canvas, nextCanvas, holdCanvas }) {
   const ctx = canvas.getContext('2d');
   const nextCtx = nextCanvas.getContext('2d');
   const holdCtx = holdCanvas.getContext('2d');
+  const gameBoardContent = document.querySelector('.game-board-content');
+  const assemblyHud = document.getElementById('assemblyHud');
+  const assemblyCountEl = document.getElementById('assemblyCount');
+  const assemblyProgressFillEl = document.getElementById('assemblyProgressFill');
+  const assemblyHelpEl = document.getElementById('assemblyHelp');
+  const assemblyStoredListEl = document.getElementById('assemblyStoredList');
+  const assemblyQueuedListEl = document.getElementById('assemblyQueuedList');
 
   const scoreEl = document.getElementById('score');
   const levelEl = document.getElementById('level');
   const linesEl = document.getElementById('lines');
   const gameOverEl = document.getElementById('gameOver');
   const finalScoreEl = document.getElementById('finalScore');
+
+  function getAssemblyCapacity(state) {
+    return Math.max(3, 1 + Math.floor((state.strategyScore || 0) / 5));
+  }
+
+  function getVisiblePreviewPieces(state) {
+    if (state.previewBlocked) {
+      return state.previewQueue?.slice(0, 1) || [];
+    }
+    return state.previewQueue || (state.nextPiece ? [state.nextPiece] : []);
+  }
+
+  function createAssemblyChip(piece, index, type = 'stored') {
+    const chip = document.createElement('div');
+    chip.className = 'assembly-piece-chip';
+
+    const dot = document.createElement('span');
+    dot.className = 'assembly-piece-dot';
+    dot.style.background = piece.color;
+    dot.style.color = piece.color;
+
+    const text = document.createElement('span');
+    const positionLabel = typeof piece.x === 'number' ? `x${piece.x + 1}` : '-';
+    const prefix = type === 'queued' ? `${index + 1}.` : `${index + 1}`;
+    text.textContent = `${prefix} ${piece.type} ${positionLabel}`;
+
+    chip.append(dot, text);
+    return chip;
+  }
+
+  function renderAssemblyList(container, pieces, type) {
+    if (!container) return;
+    container.replaceChildren();
+    if (!pieces || pieces.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'assembly-piece-chip empty';
+      empty.textContent = type === 'queued' ? '等待投放' : '暂无';
+      container.append(empty);
+      return;
+    }
+
+    pieces.forEach((piece, index) => {
+      container.append(createAssemblyChip(piece, index, type));
+    });
+  }
+
+  function updateAssemblyHud(state) {
+    if (!assemblyHud || !gameBoardContent) return;
+
+    const capacity = getAssemblyCapacity(state);
+    const storedPieces = Array.isArray(state.assembledPieces) ? state.assembledPieces : [];
+    const queuedPieces = Array.isArray(state.assemblyQueue) ? state.assemblyQueue : [];
+    const isVisible = state.assemblyMode || queuedPieces.length > 0;
+
+    assemblyHud.style.display = isVisible ? 'block' : 'none';
+    gameBoardContent.classList.toggle('assembly-active', isVisible);
+
+    if (!isVisible) {
+      return;
+    }
+
+    const count = state.assemblyMode ? storedPieces.length : queuedPieces.length + (state.currentPiece ? 1 : 0);
+    assemblyCountEl.textContent = `${count} / ${capacity}`;
+    const progress = capacity > 0 ? Math.min(100, (count / capacity) * 100) : 0;
+    assemblyProgressFillEl.style.width = `${progress}%`;
+    assemblyHelpEl.textContent = state.assemblyMode
+      ? 'C 存储当前摆位，空格投放整个拼装序列'
+      : '拼装序列正在依次投放，棋盘幽灵框显示后续落点';
+
+    renderAssemblyList(assemblyStoredListEl, storedPieces, 'stored');
+    renderAssemblyList(assemblyQueuedListEl, queuedPieces, 'queued');
+  }
 
   function drawBoard(state) {
     ctx.fillStyle = '#0a0a1a';
@@ -106,40 +197,100 @@ export function createRenderer({ canvas, nextCanvas, holdCanvas }) {
     }
   }
 
-  function drawNextPiece(state) {
-    nextCtx.fillStyle = '#0a0a1a';
-    nextCtx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
-    if (!state.nextPiece) return;
+  function drawAssemblyBlueprints(state) {
+    const stagedPieces = state.assemblyMode
+      ? (Array.isArray(state.assembledPieces) ? state.assembledPieces : [])
+      : (Array.isArray(state.assemblyQueue) ? state.assemblyQueue : []);
 
-    const shape = state.nextPiece.shape;
-    const offsetX = Math.floor((nextCanvas.width / NEXT_BLOCK_SIZE - shape[0].length) / 2);
-    const offsetY = Math.floor((nextCanvas.height / NEXT_BLOCK_SIZE - shape.length) / 2);
+    if (!stagedPieces.length) return;
 
-    for (let r = 0; r < shape.length; r++) {
-      for (let c = 0; c < shape[r].length; c++) {
-        if (shape[r][c]) {
-          drawBlock(nextCtx, offsetX + c, offsetY + r, state.nextPiece.color, NEXT_BLOCK_SIZE);
+    stagedPieces.forEach((piece, index) => {
+      const alpha = state.assemblyMode ? 0.85 - (index * 0.12) : 0.6 - (index * 0.08);
+      if (!piece.shape) return;
+      for (let r = 0; r < piece.shape.length; r++) {
+        for (let c = 0; c < piece.shape[r].length; c++) {
+          if (!piece.shape[r][c]) continue;
+          const cellX = (piece.x + c) * BLOCK_SIZE;
+          const cellY = (piece.y + r) * BLOCK_SIZE;
+          ctx.strokeStyle = colorWithAlpha(piece.color, Math.max(0.4, alpha));
+          ctx.lineWidth = 2;
+          ctx.strokeRect(cellX + 2, cellY + 2, BLOCK_SIZE - 5, BLOCK_SIZE - 5);
+          ctx.fillStyle = colorWithAlpha(piece.color, Math.max(0.08, alpha * 0.16));
+          ctx.fillRect(cellX + 3, cellY + 3, BLOCK_SIZE - 7, BLOCK_SIZE - 7);
         }
       }
-    }
+    });
+  }
+
+  function drawNextPiece(state) {
+    const previews = getVisiblePreviewPieces(state);
+    const previewCount = Math.max(1, previews.length);
+    const sectionHeight = 88;
+    nextCanvas.height = previewCount * sectionHeight;
+
+    nextCtx.fillStyle = '#0a0a1a';
+    nextCtx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+    if (previews.length === 0) return;
+
+    previews.forEach((piece, index) => {
+      const shape = piece.shape;
+      const offsetX = Math.floor((nextCanvas.width / NEXT_BLOCK_SIZE - shape[0].length) / 2);
+      const offsetY = Math.floor((sectionHeight / NEXT_BLOCK_SIZE - shape.length) / 2) + index * Math.floor(sectionHeight / NEXT_BLOCK_SIZE);
+
+      for (let r = 0; r < shape.length; r++) {
+        for (let c = 0; c < shape[r].length; c++) {
+          if (shape[r][c]) {
+            drawBlock(nextCtx, offsetX + c, offsetY + r, piece.color, NEXT_BLOCK_SIZE);
+          }
+        }
+      }
+    });
   }
 
   function drawHoldPiece(state) {
     holdCtx.fillStyle = '#0a0a1a';
     holdCtx.fillRect(0, 0, holdCanvas.width, holdCanvas.height);
-    if (!state.holdPiece) return;
+    const holdPieces = Array.isArray(state.holdQueue) && state.holdQueue.length > 0
+      ? state.holdQueue
+      : (state.holdPiece ? [state.holdPiece] : []);
+    if (holdPieces.length === 0) return;
 
-    const shape = state.holdPiece.shape;
+    const primaryHold = holdPieces[0];
+    const shape = primaryHold.shape;
     const offsetX = Math.floor((holdCanvas.width / NEXT_BLOCK_SIZE - shape[0].length) / 2);
     const offsetY = Math.floor((holdCanvas.height / NEXT_BLOCK_SIZE - shape.length) / 2);
 
     for (let r = 0; r < shape.length; r++) {
       for (let c = 0; c < shape[r].length; c++) {
         if (shape[r][c]) {
-          const color = state.canHold ? state.holdPiece.color : '#555';
+          const color = state.canHold ? primaryHold.color : '#555';
           drawBlock(holdCtx, offsetX + c, offsetY + r, color, NEXT_BLOCK_SIZE);
         }
       }
+    }
+
+    if (holdPieces.length > 1) {
+      holdCtx.fillStyle = 'rgba(9, 20, 48, 0.92)';
+      holdCtx.fillRect(holdCanvas.width - 44, 8, 34, 24);
+      holdCtx.strokeStyle = '#4da3ff';
+      holdCtx.lineWidth = 1.5;
+      holdCtx.strokeRect(holdCanvas.width - 44, 8, 34, 24);
+      holdCtx.fillStyle = '#8ed0ff';
+      holdCtx.font = 'bold 14px sans-serif';
+      holdCtx.textAlign = 'center';
+      holdCtx.textBaseline = 'middle';
+      holdCtx.fillText(`+${holdPieces.length - 1}`, holdCanvas.width - 27, 20);
+    }
+
+    if (state.assemblyMode) {
+      holdCtx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+      holdCtx.fillRect(8, holdCanvas.height - 28, holdCanvas.width - 16, 20);
+      holdCtx.fillStyle = '#7fffd4';
+      holdCtx.font = '12px sans-serif';
+      holdCtx.textAlign = 'left';
+      holdCtx.textBaseline = 'middle';
+      const storedCount = Array.isArray(state.assembledPieces) ? state.assembledPieces.length : 0;
+      holdCtx.fillText(`拼装 ${storedCount}  C存储 空格投放`, 12, holdCanvas.height - 18);
     }
   }
 
@@ -206,8 +357,10 @@ export function createRenderer({ canvas, nextCanvas, holdCanvas }) {
 
   function draw(state) {
     drawBoard(state);
+    drawAssemblyBlueprints(state);
     drawGhostPiece(state);
     drawPiece(state);
+    updateAssemblyHud(state);
   }
 
   function showGameOver(state) {
@@ -217,6 +370,13 @@ export function createRenderer({ canvas, nextCanvas, holdCanvas }) {
 
   function hideGameOver() {
     gameOverEl.style.display = 'none';
+    updateAssemblyHud({
+      assemblyMode: false,
+      assembledPieces: [],
+      assemblyQueue: [],
+      strategyScore: 0,
+      currentPiece: null
+    });
   }
 
   // 道具栏渲染

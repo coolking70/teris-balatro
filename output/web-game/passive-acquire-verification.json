@@ -1,0 +1,20 @@
+{
+  "baseSlots": 5,
+  "baseItems": 0,
+  "afterReward": {
+    "success": true,
+    "maxJokerSlots": 6,
+    "itemCount": 0
+  },
+  "afterShopPassive": {
+    "success": true,
+    "gold": 90,
+    "itemCount": 0
+  },
+  "afterShopActive": {
+    "success": true,
+    "gold": 60,
+    "itemCount": 1,
+    "lastItemId": "swap"
+  }
+}

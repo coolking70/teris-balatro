@@ -1,0 +1,17 @@
+{
+  "errors": [],
+  "firstPieceX": 4,
+  "secondBeforeX": 4,
+  "secondAfterX": 3,
+  "moveDelta": 1,
+  "compact": true,
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "scrollTop": 0,
+  "maxRight": 1130,
+  "minLeft": 150,
+  "firstPanelTop": 16,
+  "panelCount": 9
+}

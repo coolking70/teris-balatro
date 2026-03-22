@@ -89,7 +89,13 @@ export function clearLines(state, lastPiece = null) {
       { name: '小丑卡', effect: () => jokerEffect }
     ]);
 
-    state.score += scoreResult.finalScore;
+    let awardedScore = scoreResult.finalScore;
+    if (state.combo > 0 && state.comboEngineBonus) {
+      awardedScore = Math.floor(awardedScore * (1 + state.comboEngineBonus));
+    }
+    awardedScore = Math.floor(awardedScore * (state.scoreMultiplier || 1));
+
+    state.score += awardedScore;
     state.gold += jokerEffect.gold || 0;
     
     state.lines += linesCleared;
@@ -100,7 +106,11 @@ export function clearLines(state, lastPiece = null) {
     return { linesCleared, tSpinType, isPerfectClear, lines: clearedLines };
   } else {
     // 未消除行，重置连击
-    state.combo = updateCombo(state.combo, linesCleared);
+    if (state.comboProtected) {
+      state.comboProtected = false;
+    } else {
+      state.combo = updateCombo(state.combo, linesCleared);
+    }
   }
 
   return { linesCleared, tSpinType: 'none', isPerfectClear: false, lines: [] };

@@ -1,8 +1,9 @@
 // 关卡流程管理器
 // 整合游戏流程：奖励选择、商店、关卡转换
 
-import { createRewardPool, applyReward, checkLevelComplete, nextLevel, levelFail, buyItem, ITEM_DEFINITIONS } from './run.js';
+import { createRewardPool, applyReward, checkLevelComplete, nextLevel, levelFail, buyItem, getEligibleRunItemIds } from './run.js';
 import { config } from './config.js';
+import { createItem } from './item.js';
 
 export function createRunManager(game, renderer) {
   const rewardScreen = document.getElementById('rewardScreen');
@@ -57,7 +58,8 @@ export function createRunManager(game, renderer) {
     const result = applyReward(state, currentRewardPool[index]);
     
     if (result.success) {
-      // 更新小丑卡槽显示
+      renderer.updateStats(state);
+      renderer.renderItemSlots(state);
       renderer.renderJokerSlots(state);
       // 显示商店
       showShop();
@@ -77,14 +79,13 @@ export function createRunManager(game, renderer) {
     
     // 生成商店物品（简化：随机 3 个）
     shopItems = [];
+    const eligibleItemIds = getEligibleRunItemIds(state);
     for (let i = 0; i < 3; i++) {
-      const itemKeys = Object.keys(ITEM_DEFINITIONS);
-      const randomKey = itemKeys[Math.floor(Math.random() * itemKeys.length)];
-      const itemDef = ITEM_DEFINITIONS[randomKey];
-      shopItems.push({
-        ...itemDef,
-        instanceId: `${randomKey}_shop_${Date.now()}_${Math.random()}`
-      });
+      const randomKey = eligibleItemIds[Math.floor(Math.random() * eligibleItemIds.length)];
+      const item = createItem(randomKey);
+      if (item) {
+        shopItems.push(item);
+      }
     }
     
     // 渲染商店物品
@@ -117,8 +118,9 @@ export function createRunManager(game, renderer) {
     
     if (result.success) {
       document.getElementById('shopGold').textContent = state.gold;
-      // 更新道具栏显示
+      renderer.updateStats(state);
       renderer.renderItemSlots(state);
+      renderer.renderJokerSlots(state);
       // 移除已售罄物品
       shopItems.splice(index, 1);
       // 重新渲染

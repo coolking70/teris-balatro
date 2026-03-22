@@ -6,7 +6,7 @@ import { SHAPE_NAMES } from './constants.js';
 import { attachInputHandlers } from './input.js';
 import { getGhostY } from './board.js';
 import { createRunManager } from './runManager.js';
-import { useItem } from './item.js';
+import { useItem, createItem } from './item.js';
 import { createAnimationManager } from './animation.js';
 import { 
   initAudio, 
@@ -33,6 +33,7 @@ const gameContainer = document.getElementById('gameContainer');
 const bossSelectScreen = document.getElementById('bossSelectScreen');
 const bossPanel = document.getElementById('bossPanel');
 const bossSkillEffect = document.getElementById('bossSkillEffect');
+let bossSkillEffectTimeout = null;
 
 // Canvas 元素
 const canvas = document.getElementById('gameCanvas');
@@ -47,6 +48,7 @@ const animationManager = createAnimationManager({ canvas });
 let game = null;
 let runManager = null;
 let currentGameMode = 'normal'; // 'normal' | 'boss_challenge'
+let detachInputHandlers = null;
 
 // 设置
 const settings = {
@@ -261,9 +263,16 @@ function showMenu() {
   bossPanel.style.display = 'none';
 }
 
+function resetGameViewScroll() {
+  gameContainer.scrollTop = 0;
+  gameContainer.scrollLeft = 0;
+  window.scrollTo(0, 0);
+}
+
 function hideMenu() {
   startMenu.style.display = 'none';
   gameContainer.style.display = 'flex';
+  resetGameViewScroll();
 }
 
 function showBossSelectScreen() {
@@ -404,6 +413,7 @@ function startBossChallenge(bossType) {
   startMenu.style.display = 'none';
   bossSelectScreen.style.display = 'none';
   gameContainer.style.display = 'flex';
+  resetGameViewScroll();
   
   initGame();
 
@@ -424,10 +434,30 @@ function startBossChallenge(bossType) {
   console.log('Boss战开始:', bossResult.message);
 }
 
-function quitToMenu() {
-  if (game) {
-    game.pause();
+function destroyCurrentSession() {
+  stopBossPanelUpdate();
+
+  if (detachInputHandlers) {
+    detachInputHandlers();
+    detachInputHandlers = null;
   }
+
+  if (game) {
+    game.destroy?.();
+    game = null;
+  }
+
+  if (animationManager) {
+    animationManager.reset();
+  }
+
+  runManager = null;
+  hideBossPanel();
+  bossSkillEffect.style.display = 'none';
+}
+
+function quitToMenu() {
+  destroyCurrentSession();
   currentGameMode = 'normal';
   showMenu();
 }
@@ -492,25 +522,24 @@ function showBossSkillEffect(skillResult) {
   document.getElementById('skillIcon').textContent = icons[skillResult.name] || '⚡';
   document.getElementById('skillText').textContent = skillResult.message || 'Boss技能发动！';
 
+  if (bossSkillEffectTimeout) {
+    clearTimeout(bossSkillEffectTimeout);
+    bossSkillEffectTimeout = null;
+  }
+
   bossSkillEffect.style.display = 'block';
 
-  // 3秒后隐藏
-  setTimeout(() => {
+  // 更短地显示，减少遮挡
+  bossSkillEffectTimeout = setTimeout(() => {
     bossSkillEffect.style.display = 'none';
-  }, 3000);
+    bossSkillEffectTimeout = null;
+  }, 1600);
 }
 
 // ==================== 游戏初始化 ====================
 
 function initGame() {
-  // 清理旧游戏 - 确保完全停止旧游戏循环
-  if (game) {
-    game.pause();
-    game = null; // 释放旧游戏引用
-  }
-  
-  // 停止Boss面板更新
-  stopBossPanelUpdate();
+  destroyCurrentSession();
 
   // 初始化浮动面板管理器
   initPanelManager();
@@ -527,7 +556,7 @@ function initGame() {
   runManager = createRunManager(game, renderer);
 
   // 绑定输入
-  attachInputHandlers({
+  detachInputHandlers = attachInputHandlers({
     getState: () => game.getState(),
     onMoveLeft: () => { if (game) { game.move(-1); game.render(); } },
     onMoveRight: () => { if (game) { game.move(1); game.render(); } },
@@ -571,6 +600,7 @@ function handleUseItem(itemIndex) {
   const result = useItem(state, itemIndex);
 
   if (result.success) {
+    game.refreshDerivedState?.();
     renderer.animateItemUse(itemIndex);
     renderer.showItemEffectToast(result.message, item.description || '');
     renderer.renderItemSlots(state);
@@ -652,6 +682,12 @@ window.render_game_to_text = () => {
       : null,
     nextPiece: state.nextPiece ? { type: state.nextPiece.type } : null,
     holdPiece: state.holdPiece ? { type: state.holdPiece.type, canHold: state.canHold } : null,
+    holdQueue: Array.isArray(state.holdQueue) ? state.holdQueue.map((piece) => ({ type: piece.type })) : [],
+    assembly: {
+      active: !!state.assemblyMode,
+      stored: Array.isArray(state.assembledPieces) ? state.assembledPieces.map((piece) => ({ type: piece.type, x: piece.x, y: piece.y })) : [],
+      queued: Array.isArray(state.assemblyQueue) ? state.assemblyQueue.map((piece) => ({ type: piece.type, x: piece.x, y: piece.y })) : []
+    },
     score: state.score,
     level: state.level,
     lines: state.lines,
@@ -666,6 +702,31 @@ window.advanceTime = (ms) => {
   if (!game) return;
   const safeMs = Number.isFinite(ms) ? ms : 0;
   game.advanceTime(Math.max(0, safeMs));
+};
+
+window.__debugGame = {
+  getState: () => game?.getState() || null,
+  render: () => game?.render?.(),
+  startBossPanelUpdate,
+  stopBossPanelUpdate,
+  showBossSkillEffect,
+  giveItem: (itemId) => {
+    if (!game) return false;
+    const item = createItem(itemId);
+    if (!item) return false;
+    game.getState().items.push(item);
+    renderer.renderItemSlots(game.getState());
+    return true;
+  },
+  useItemAt: (index, ...args) => {
+    if (!game) return { success: false, message: 'no_game' };
+    const state = game.getState();
+    const result = useItem(state, index, ...args);
+    game.refreshDerivedState?.();
+    renderer.renderItemSlots(state);
+    game.render();
+    return result;
+  }
 };
 
 // ==================== 初始化 ====================

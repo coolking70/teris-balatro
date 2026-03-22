@@ -4,6 +4,17 @@
 import { config } from './config.js';
 import { Piece } from './piece.js';
 
+function clonePiece(pieceData) {
+  if (!pieceData || !pieceData.type) return null;
+  const piece = new Piece(pieceData.type);
+  piece.shape = pieceData.shape ? pieceData.shape.map((row) => [...row]) : piece.shape;
+  piece.color = pieceData.color || piece.color;
+  piece.x = pieceData.x ?? piece.x;
+  piece.y = pieceData.y ?? piece.y;
+  piece.rotation = pieceData.rotation ?? piece.rotation;
+  return piece;
+}
+
 // 道具定义
 export const ITEM_DEFINITIONS = {
   // 消耗品
@@ -56,7 +67,7 @@ export const ITEM_DEFINITIONS = {
         }
       }
       
-      if (maxFilledRow >= 0) {
+      if (maxFilledRow >= 0 && maxFilledCount > 0) {
         state.board.splice(maxFilledRow, 1);
         state.board.unshift(Array(state.board[0].length).fill(null));
         return { success: true, message: '消除了一行', row: maxFilledRow };
@@ -156,13 +167,19 @@ export const ITEM_DEFINITIONS = {
     description: '交换当前方块和下一个',
     icon: '🔄',
     use: (state) => {
-      if (!state.nextPiece) {
+      if (!state.nextPiece && (!state.previewQueue || state.previewQueue.length === 0)) {
         return { success: false, message: '没有下一个方块' };
       }
-      
+
+      const queuedNextPiece = state.previewQueue && state.previewQueue.length > 0
+        ? state.previewQueue[0]
+        : state.nextPiece;
       const temp = state.currentPiece;
-      state.currentPiece = state.nextPiece;
+      state.currentPiece = queuedNextPiece;
       state.nextPiece = temp;
+      if (state.previewQueue && state.previewQueue.length > 0) {
+        state.previewQueue[0] = temp;
+      }
       
       // 重置位置
       state.currentPiece.x = Math.floor((state.board[0].length - state.currentPiece.shape[0].length) / 2);
@@ -183,8 +200,8 @@ export const ITEM_DEFINITIONS = {
     use: (state) => {
       if (state.boardHistory && state.boardHistory.length > 0) {
         const previousState = state.boardHistory.pop();
-        state.board = previousState.board;
-        state.currentPiece = previousState.currentPiece;
+        state.board = previousState.board.map((row) => [...row]);
+        state.currentPiece = clonePiece(previousState.currentPiece);
         state.score = previousState.score;
         return { success: true, message: '时间倒流！' };
       }
@@ -419,8 +436,9 @@ export const ITEM_DEFINITIONS = {
       state.assemblyMode = true;
       state.gravityPaused = true;
       state.assembledPieces = [];
+      state.assemblyQueue = [];
       
-      return { success: true, message: '拼装模式启动！重力已暂停' };
+      return { success: true, message: '拼装模式启动！可用C存储方块，空格投放拼装序列' };
     }
   },
 

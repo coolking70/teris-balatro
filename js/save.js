@@ -14,6 +14,11 @@ function serializePiece(piece) {
   };
 }
 
+function serializePieceList(pieces) {
+  if (!Array.isArray(pieces)) return [];
+  return pieces.map((piece) => serializePiece(piece)).filter(Boolean);
+}
+
 function restorePiece(savedPiece, PieceClass) {
   if (!savedPiece || !PieceClass) return null;
 
@@ -78,7 +83,11 @@ export function saveGame(state) {
     board: state.board,
     currentPiece: serializePiece(state.currentPiece),
     nextPiece: serializePiece(state.nextPiece),
-    holdPiece: serializePiece(state.holdPiece)
+    holdPiece: serializePiece(state.holdPiece),
+    holdQueue: serializePieceList(state.holdQueue),
+    previewQueue: serializePieceList(state.previewQueue),
+    assembledPieces: serializePieceList(state.assembledPieces),
+    assemblyQueue: serializePieceList(state.assemblyQueue)
   };
   
   try {
@@ -169,6 +178,24 @@ export function loadGame(state, PieceClass, ITEM_DEFS, createJokerFn) {
     // 恢复暂留方块
     if (saveData.holdPiece && PieceClass) {
       state.holdPiece = restorePiece(saveData.holdPiece, PieceClass);
+    }
+
+    if (Array.isArray(saveData.holdQueue) && PieceClass) {
+      state.holdQueue = saveData.holdQueue.map((piece) => restorePiece(piece, PieceClass)).filter(Boolean);
+      state.holdPiece = state.holdQueue[0] || state.holdPiece;
+    }
+
+    if (Array.isArray(saveData.previewQueue) && PieceClass) {
+      state.previewQueue = saveData.previewQueue.map((piece) => restorePiece(piece, PieceClass)).filter(Boolean);
+      state.nextPiece = state.previewQueue[0] || state.nextPiece;
+    }
+
+    if (Array.isArray(saveData.assembledPieces) && PieceClass) {
+      state.assembledPieces = saveData.assembledPieces.map((piece) => restorePiece(piece, PieceClass)).filter(Boolean);
+    }
+
+    if (Array.isArray(saveData.assemblyQueue) && PieceClass) {
+      state.assemblyQueue = saveData.assemblyQueue.map((piece) => restorePiece(piece, PieceClass)).filter(Boolean);
     }
     
     return { success: true, message: '游戏已加载', saveData };

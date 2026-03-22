@@ -5,14 +5,15 @@ const PANEL_STORAGE_KEY = 'teris_balatro_panel_positions';
 
 // 默认面板位置配置
 const DEFAULT_POSITIONS = {
+  'game-board': { left: '50%', top: '50%', width: 'auto', height: 'auto', transform: 'translate(-50%, -50%)' },
   'hold': { left: 20, top: 20, width: 180, height: 'auto' },
   'next': { left: 20, top: 200, width: 180, height: 'auto' },
   'stats': { left: 20, top: 380, width: 180, height: 'auto' },
   'level': { left: 220, top: 20, width: 180, height: 'auto' },
-  'joker': { left: 220, top: 180, width: 200, height: 280 },
-  'items': { right: 220, top: 20, width: 200, height: 280 },
-  'controls': { right: 220, top: 320, width: 200, height: 'auto' },
-  'game-controls': { right: 20, top: 20, width: 180, height: 'auto' }
+  'joker': { left: 420, top: 20, width: 200, height: 280 },
+  'items': { right: 20, top: 20, width: 200, height: 280 },
+  'controls': { right: 220, top: 20, width: 200, height: 'auto' },
+  'game-controls': { right: 220, top: 320, width: 180, height: 'auto' }
 };
 
 // 吸附网格配置
@@ -22,24 +23,47 @@ const SNAP_GRID = {
   threshold: 15  // 吸附阈值（像素）
 };
 
+let isInitialized = false;
+let isCompactLayout = false;
+
 export function initPanelManager() {
   const panels = document.querySelectorAll('.floating-panel');
-  
-  // 加载保存的位置
+
+  applyLayoutMode();
   loadPanelPositions();
-  
-  // 为每个面板初始化拖拽和缩放
+
+  if (isInitialized) {
+    return;
+  }
+
   panels.forEach(panel => {
     initPanelDrag(panel);
     initPanelResize(panel);
     initPanelReset(panel);
   });
-  
-  // 初始化重置按钮
+
   initResetButton();
-  
-  // 窗口大小改变时重新布局
   window.addEventListener('resize', handleWindowResize);
+  isInitialized = true;
+}
+
+function shouldUseCompactLayout() {
+  return true;
+}
+
+function applyLayoutMode() {
+  isCompactLayout = shouldUseCompactLayout();
+
+  const gameContainer = document.getElementById('gameContainer');
+  const floatingPanels = document.getElementById('floatingPanels');
+
+  if (gameContainer) {
+    gameContainer.classList.toggle('compact-layout', isCompactLayout);
+  }
+
+  if (floatingPanels) {
+    floatingPanels.classList.toggle('compact-layout', isCompactLayout);
+  }
 }
 
 // 初始化面板拖拽
@@ -49,6 +73,7 @@ function initPanelDrag(panel) {
   let startX, startY, startLeft, startTop;
   
   header.addEventListener('mousedown', (e) => {
+    if (isCompactLayout) return;
     // 忽略点击按钮
     if (e.target.closest('.panel-btn')) return;
     
@@ -109,6 +134,7 @@ function initPanelResize(panel) {
   let startX, startY, startWidth, startHeight;
   
   handle.addEventListener('mousedown', (e) => {
+    if (isCompactLayout) return;
     isResizing = true;
     panel.classList.add('resizing');
     
@@ -217,6 +243,7 @@ function applySnap(x, y, panel) {
 
 // 保存面板位置
 function savePanelPositions() {
+  if (isCompactLayout) return;
   const positions = {};
   const panels = document.querySelectorAll('.floating-panel');
   
@@ -238,6 +265,11 @@ function savePanelPositions() {
 
 // 加载面板位置
 function loadPanelPositions() {
+  if (isCompactLayout) {
+    applyDefaultPositions();
+    return;
+  }
+
   const saved = localStorage.getItem(PANEL_STORAGE_KEY);
   if (!saved) {
     // 使用默认位置
@@ -297,22 +329,26 @@ function resetPanelPosition(panel, panelId) {
   panel.style.top = '';
   panel.style.width = '';
   panel.style.height = '';
+  panel.style.transform = '';
   
   // 应用默认位置
   if (defaultPos.left !== undefined) {
-    panel.style.left = defaultPos.left + 'px';
+    panel.style.left = typeof defaultPos.left === 'number' ? defaultPos.left + 'px' : defaultPos.left;
   }
   if (defaultPos.right !== undefined) {
-    panel.style.right = defaultPos.right + 'px';
+    panel.style.right = typeof defaultPos.right === 'number' ? defaultPos.right + 'px' : defaultPos.right;
   }
   if (defaultPos.top !== undefined) {
-    panel.style.top = defaultPos.top + 'px';
+    panel.style.top = typeof defaultPos.top === 'number' ? defaultPos.top + 'px' : defaultPos.top;
   }
   if (defaultPos.width !== undefined && defaultPos.width !== 'auto') {
-    panel.style.width = defaultPos.width + 'px';
+    panel.style.width = typeof defaultPos.width === 'number' ? defaultPos.width + 'px' : defaultPos.width;
   }
   if (defaultPos.height !== undefined && defaultPos.height !== 'auto') {
-    panel.style.height = defaultPos.height + 'px';
+    panel.style.height = typeof defaultPos.height === 'number' ? defaultPos.height + 'px' : defaultPos.height;
+  }
+  if (defaultPos.transform !== undefined) {
+    panel.style.transform = defaultPos.transform;
   }
 }
 
@@ -329,6 +365,20 @@ function initResetButton() {
 
 // 处理窗口大小改变
 function handleWindowResize() {
+  const previousCompactLayout = isCompactLayout;
+  applyLayoutMode();
+
+  if (isCompactLayout) {
+    if (!previousCompactLayout) {
+      applyDefaultPositions();
+    }
+    return;
+  }
+
+  if (previousCompactLayout !== isCompactLayout) {
+    loadPanelPositions();
+  }
+
   const panels = document.querySelectorAll('.floating-panel');
   
   panels.forEach(panel => {

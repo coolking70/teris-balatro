@@ -122,239 +122,274 @@
 
   <!-- 游戏主界面 - 浮动面板布局 -->
   <div id="gameContainer" class="game-container" style="display: none;">
-    <!-- 游戏区域 - 居中固定 -->
-    <div class="game-board-center">
-      <canvas id="gameCanvas" width="300" height="600"></canvas>
-      <div id="animationOverlay" class="animation-overlay"></div>
-      
-      <!-- Boss信息面板 -->
-      <div id="bossPanel" class="boss-panel" style="display: none;">
-        <div class="boss-info">
-          <div class="boss-name" id="bossName">方块巨人</div>
-          <div class="boss-hp-bar">
-            <div class="boss-hp-fill" id="bossHpFill"></div>
-          </div>
-          <div class="boss-hp-text" id="bossHpText">9000 / 9000</div>
-        </div>
-      </div>
-      
-      <!-- Boss技能特效 -->
-      <div id="bossSkillEffect" class="boss-skill-effect" style="display: none;">
-        <div class="skill-icon" id="skillIcon">⚡</div>
-        <div class="skill-text" id="skillText">Boss技能发动！</div>
-      </div>
-      
-      <!-- 游戏结束界面 -->
-      <div class="game-over" id="gameOver" style="display: none;">
-        <h2>游戏结束</h2>
-        <p>最终得分：<span id="finalScore">0</span></p>
-        <p>到达关卡：<span id="finalDepth">1</span></p>
-        <button id="restartBtn" class="primary-btn">重新开始</button>
-        <button id="menuBtn" class="secondary-btn">返回菜单</button>
-      </div>
-      
-      <!-- 奖励选择界面 -->
-      <div class="reward-screen" id="rewardScreen" style="display: none;">
-        <h2>关卡完成！</h2>
-        <p>当前得分：<span id="rewardScore">0</span> / 目标：<span id="rewardTarget">0</span></p>
-        <p>选择一个奖励：</p>
-        <div class="reward-options" id="rewardOptions"></div>
-      </div>
-      
-      <!-- 商店界面 -->
-      <div class="shop-screen" id="shopScreen" style="display: none;">
-        <h2>商店</h2>
-        <p>当前金币：<span id="shopGold">0</span></p>
-        <div class="shop-items" id="shopItems"></div>
-        <button id="shopContinueBtn" class="primary-btn">继续</button>
-      </div>
-      
-      <!-- 关卡失败界面 -->
-      <div class="level-fail" id="levelFail" style="display: none;">
-        <h2>关卡失败</h2>
-        <p>剩余生命：<span id="failLives">3</span></p>
-        <button id="failContinueBtn" class="primary-btn">重试</button>
-      </div>
-    </div>
-    
     <!-- 浮动面板容器 -->
     <div id="floatingPanels" class="floating-panels">
-      <!-- 暂留面板 -->
-      <div class="floating-panel" id="panel-hold" data-panel-id="hold">
-        <div class="panel-header">
-          <span class="panel-title">暂留</span>
-          <div class="panel-controls">
-            <button class="panel-btn panel-reset" title="重置位置">⌖</button>
+      <div class="layout-sidebar layout-sidebar-left">
+        <!-- 暂留面板 -->
+        <div class="floating-panel" id="panel-hold" data-panel-id="hold">
+          <div class="panel-header">
+            <span class="panel-title">暂留</span>
+            <div class="panel-controls">
+              <button class="panel-btn panel-reset" title="重置位置">⌖</button>
+            </div>
           </div>
+          <div class="panel-content">
+            <canvas id="holdCanvas" width="120" height="120"></canvas>
+          </div>
+          <div class="panel-resize-handle"></div>
         </div>
-        <div class="panel-content">
-          <canvas id="holdCanvas" width="120" height="120"></canvas>
+        
+        <!-- 下一个面板 -->
+        <div class="floating-panel" id="panel-next" data-panel-id="next">
+          <div class="panel-header">
+            <span class="panel-title">下一个</span>
+            <div class="panel-controls">
+              <button class="panel-btn panel-reset" title="重置位置">⌖</button>
+            </div>
+          </div>
+          <div class="panel-content">
+            <canvas id="nextCanvas" width="120" height="120"></canvas>
+          </div>
+          <div class="panel-resize-handle"></div>
         </div>
-        <div class="panel-resize-handle"></div>
+        
+        <!-- 统计面板 -->
+        <div class="floating-panel" id="panel-stats" data-panel-id="stats">
+          <div class="panel-header">
+            <span class="panel-title">统计</span>
+            <div class="panel-controls">
+              <button class="panel-btn panel-reset" title="重置位置">⌖</button>
+            </div>
+          </div>
+          <div class="panel-content">
+            <div class="stat-grid">
+              <div class="stat-item">
+                <span class="stat-label">得分</span>
+                <span class="stat-value" id="score">0</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">等级</span>
+                <span class="stat-value" id="level">1</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">消除</span>
+                <span class="stat-value" id="lines">0</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">连击</span>
+                <span class="stat-value combo-display" id="combo">-</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">B2B</span>
+                <span class="stat-value btb-display" id="btb">-</span>
+              </div>
+              <div class="stat-item build-display" id="buildDisplay" style="display: none;">
+                <span class="stat-label">流派</span>
+                <span class="stat-value build-value" id="buildType">-</span>
+              </div>
+            </div>
+          </div>
+          <div class="panel-resize-handle"></div>
+        </div>
+        
+        <!-- 关卡面板 -->
+        <div class="floating-panel" id="panel-level" data-panel-id="level">
+          <div class="panel-header">
+            <span class="panel-title">关卡</span>
+            <div class="panel-controls">
+              <button class="panel-btn panel-reset" title="重置位置">⌖</button>
+            </div>
+          </div>
+          <div class="panel-content">
+            <div class="stat-grid">
+              <div class="stat-item">
+                <span class="stat-label">生命</span>
+                <span class="stat-value" id="lives">3</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">金币</span>
+                <span class="stat-value" id="gold">0</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">目标</span>
+                <span class="stat-value" id="target">3000</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">关卡</span>
+                <span class="stat-value" id="runDepth">1</span>
+              </div>
+            </div>
+          </div>
+          <div class="panel-resize-handle"></div>
+        </div>
       </div>
-      
-      <!-- 下一个面板 -->
-      <div class="floating-panel" id="panel-next" data-panel-id="next">
-        <div class="panel-header">
-          <span class="panel-title">下一个</span>
-          <div class="panel-controls">
-            <button class="panel-btn panel-reset" title="重置位置">⌖</button>
+
+      <div class="layout-stage">
+        <!-- 游戏主面板 - 可移动 -->
+        <div class="floating-panel" id="panel-game-board" data-panel-id="game-board">
+          <div class="panel-header">
+            <span class="panel-title">游戏区域</span>
+            <div class="panel-controls">
+              <button class="panel-btn panel-reset" title="重置位置">⌖</button>
+            </div>
           </div>
+          <div class="panel-content game-board-content">
+            <canvas id="gameCanvas" width="300" height="600"></canvas>
+            <div id="animationOverlay" class="animation-overlay"></div>
+            
+            <!-- Boss信息面板 -->
+            <div id="bossPanel" class="boss-panel" style="display: none;">
+              <div class="boss-info">
+                <div class="boss-name" id="bossName">方块巨人</div>
+                <div class="boss-hp-bar">
+                  <div class="boss-hp-fill" id="bossHpFill"></div>
+                </div>
+                <div class="boss-hp-text" id="bossHpText">9000 / 9000</div>
+              </div>
+            </div>
+            
+            <!-- Boss技能特效 -->
+            <div id="bossSkillEffect" class="boss-skill-effect" style="display: none;">
+              <div class="skill-icon" id="skillIcon">⚡</div>
+              <div class="skill-text" id="skillText">Boss技能发动！</div>
+            </div>
+
+            <!-- 拼装模式状态条 -->
+            <div id="assemblyHud" class="assembly-hud" style="display: none;">
+              <div class="assembly-hud-row">
+                <div class="assembly-badge">拼装模式</div>
+                <div class="assembly-count" id="assemblyCount">0 / 3</div>
+              </div>
+              <div class="assembly-progress">
+                <div class="assembly-progress-fill" id="assemblyProgressFill"></div>
+              </div>
+              <div class="assembly-help" id="assemblyHelp">C 存储当前摆位，空格投放整个拼装序列</div>
+              <div class="assembly-track">
+                <span class="assembly-track-label">已存</span>
+                <div class="assembly-piece-list" id="assemblyStoredList"></div>
+              </div>
+              <div class="assembly-track">
+                <span class="assembly-track-label">待投放</span>
+                <div class="assembly-piece-list" id="assemblyQueuedList"></div>
+              </div>
+            </div>
+            
+            <!-- 游戏结束界面 -->
+            <div class="game-over" id="gameOver" style="display: none;">
+              <h2>游戏结束</h2>
+              <p>最终得分：<span id="finalScore">0</span></p>
+              <p>到达关卡：<span id="finalDepth">1</span></p>
+              <button id="restartBtn" class="primary-btn">重新开始</button>
+              <button id="menuBtn" class="secondary-btn">返回菜单</button>
+            </div>
+            
+            <!-- 奖励选择界面 -->
+            <div class="reward-screen" id="rewardScreen" style="display: none;">
+              <h2>关卡完成！</h2>
+              <p>当前得分：<span id="rewardScore">0</span> / 目标：<span id="rewardTarget">0</span></p>
+              <p>选择一个奖励：</p>
+              <div class="reward-options" id="rewardOptions"></div>
+            </div>
+            
+            <!-- 商店界面 -->
+            <div class="shop-screen" id="shopScreen" style="display: none;">
+              <h2>商店</h2>
+              <p>当前金币：<span id="shopGold">0</span></p>
+              <div class="shop-items" id="shopItems"></div>
+              <button id="shopContinueBtn" class="primary-btn">继续</button>
+            </div>
+            
+            <!-- 关卡失败界面 -->
+            <div class="level-fail" id="levelFail" style="display: none;">
+              <h2>关卡失败</h2>
+              <p>剩余生命：<span id="failLives">3</span></p>
+              <button id="failContinueBtn" class="primary-btn">重试</button>
+            </div>
+          </div>
+          <div class="panel-resize-handle"></div>
         </div>
-        <div class="panel-content">
-          <canvas id="nextCanvas" width="120" height="120"></canvas>
-        </div>
-        <div class="panel-resize-handle"></div>
       </div>
-      
-      <!-- 统计面板 -->
-      <div class="floating-panel" id="panel-stats" data-panel-id="stats">
-        <div class="panel-header">
-          <span class="panel-title">统计</span>
-          <div class="panel-controls">
-            <button class="panel-btn panel-reset" title="重置位置">⌖</button>
-          </div>
-        </div>
-        <div class="panel-content">
-          <div class="stat-grid">
-            <div class="stat-item">
-              <span class="stat-label">得分</span>
-              <span class="stat-value" id="score">0</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">等级</span>
-              <span class="stat-value" id="level">1</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">消除</span>
-              <span class="stat-value" id="lines">0</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">连击</span>
-              <span class="stat-value combo-display" id="combo">-</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">B2B</span>
-              <span class="stat-value btb-display" id="btb">-</span>
-            </div>
-            <div class="stat-item build-display" id="buildDisplay" style="display: none;">
-              <span class="stat-label">流派</span>
-              <span class="stat-value build-value" id="buildType">-</span>
+
+      <div class="layout-sidebar layout-sidebar-right">
+        <!-- 小丑卡槽面板 -->
+        <div class="floating-panel" id="panel-joker" data-panel-id="joker">
+          <div class="panel-header">
+            <span class="panel-title">小丑卡槽 (<span id="jokerSlotsCount">0/5</span>)</span>
+            <div class="panel-controls">
+              <button class="panel-btn panel-reset" title="重置位置">⌖</button>
             </div>
           </div>
-        </div>
-        <div class="panel-resize-handle"></div>
-      </div>
-      
-      <!-- 关卡面板 -->
-      <div class="floating-panel" id="panel-level" data-panel-id="level">
-        <div class="panel-header">
-          <span class="panel-title">关卡</span>
-          <div class="panel-controls">
-            <button class="panel-btn panel-reset" title="重置位置">⌖</button>
+          <div class="panel-content">
+            <div class="joker-slots" id="jokerSlots"></div>
           </div>
+          <div class="panel-resize-handle"></div>
         </div>
-        <div class="panel-content">
-          <div class="stat-grid">
-            <div class="stat-item">
-              <span class="stat-label">生命</span>
-              <span class="stat-value" id="lives">3</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">金币</span>
-              <span class="stat-value" id="gold">0</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">目标</span>
-              <span class="stat-value" id="target">3000</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">关卡</span>
-              <span class="stat-value" id="runDepth">1</span>
+        
+        <!-- 道具栏面板 -->
+        <div class="floating-panel" id="panel-items" data-panel-id="items">
+          <div class="panel-header">
+            <span class="panel-title">道具栏</span>
+            <div class="panel-controls">
+              <button class="panel-btn panel-reset" title="重置位置">⌖</button>
             </div>
           </div>
-        </div>
-        <div class="panel-resize-handle"></div>
-      </div>
-      
-      <!-- 小丑卡槽面板 -->
-      <div class="floating-panel" id="panel-joker" data-panel-id="joker">
-        <div class="panel-header">
-          <span class="panel-title">小丑卡槽 (<span id="jokerSlotsCount">0/5</span>)</span>
-          <div class="panel-controls">
-            <button class="panel-btn panel-reset" title="重置位置">⌖</button>
+          <div class="panel-content">
+            <div class="item-slots" id="itemSlots"></div>
+            <div class="item-hint" id="itemHint">按 1-5 使用道具</div>
           </div>
+          <div class="panel-resize-handle"></div>
         </div>
-        <div class="panel-content">
-          <div class="joker-slots" id="jokerSlots"></div>
-        </div>
-        <div class="panel-resize-handle"></div>
-      </div>
-      
-      <!-- 道具栏面板 -->
-      <div class="floating-panel" id="panel-items" data-panel-id="items">
-        <div class="panel-header">
-          <span class="panel-title">道具栏</span>
-          <div class="panel-controls">
-            <button class="panel-btn panel-reset" title="重置位置">⌖</button>
-          </div>
-        </div>
-        <div class="panel-content">
-          <div class="item-slots" id="itemSlots"></div>
-          <div class="item-hint" id="itemHint">按 1-5 使用道具</div>
-        </div>
-        <div class="panel-resize-handle"></div>
-      </div>
-      
-      <!-- 控制面板 -->
-      <div class="floating-panel" id="panel-controls" data-panel-id="controls">
-        <div class="panel-header">
-          <span class="panel-title">控制</span>
-          <div class="panel-controls">
-            <button class="panel-btn panel-reset" title="重置位置">⌖</button>
-          </div>
-        </div>
-        <div class="panel-content">
-          <div class="controls-grid">
-            <div class="control-row">
-              <kbd>←</kbd><kbd>→</kbd><span>移动</span>
-            </div>
-            <div class="control-row">
-              <kbd>↑</kbd><span>旋转</span>
-            </div>
-            <div class="control-row">
-              <kbd>↓</kbd><span>软降</span>
-            </div>
-            <div class="control-row">
-              <kbd>空格</kbd><span>硬降</span>
-            </div>
-            <div class="control-row">
-              <kbd>C</kbd><span>暂留</span>
-            </div>
-            <div class="control-row">
-              <kbd>P</kbd><span>暂停</span>
-            </div>
-            <div class="control-row">
-              <kbd>1-5</kbd><span>道具</span>
+        
+        <!-- 控制面板 -->
+        <div class="floating-panel" id="panel-controls" data-panel-id="controls">
+          <div class="panel-header">
+            <span class="panel-title">控制</span>
+            <div class="panel-controls">
+              <button class="panel-btn panel-reset" title="重置位置">⌖</button>
             </div>
           </div>
-        </div>
-        <div class="panel-resize-handle"></div>
-      </div>
-      
-      <!-- 游戏控制面板 -->
-      <div class="floating-panel" id="panel-game-controls" data-panel-id="game-controls">
-        <div class="panel-header">
-          <span class="panel-title">游戏控制</span>
-          <div class="panel-controls">
-            <button class="panel-btn panel-reset" title="重置位置">⌖</button>
+          <div class="panel-content">
+            <div class="controls-grid">
+              <div class="control-row">
+                <kbd>←</kbd><kbd>→</kbd><span>移动</span>
+              </div>
+              <div class="control-row">
+                <kbd>↑</kbd><span>旋转</span>
+              </div>
+              <div class="control-row">
+                <kbd>↓</kbd><span>软降</span>
+              </div>
+              <div class="control-row">
+                <kbd>空格</kbd><span>硬降</span>
+              </div>
+              <div class="control-row">
+                <kbd>C</kbd><span>暂留</span>
+              </div>
+              <div class="control-row">
+                <kbd>P</kbd><span>暂停</span>
+              </div>
+              <div class="control-row">
+                <kbd>1-5</kbd><span>道具</span>
+              </div>
+            </div>
           </div>
+          <div class="panel-resize-handle"></div>
         </div>
-        <div class="panel-content">
-          <button id="pauseBtn" class="primary-btn">暂停游戏</button>
-          <button id="quitBtn" class="secondary-btn">退出</button>
+        
+        <!-- 游戏控制面板 -->
+        <div class="floating-panel" id="panel-game-controls" data-panel-id="game-controls">
+          <div class="panel-header">
+            <span class="panel-title">游戏控制</span>
+            <div class="panel-controls">
+              <button class="panel-btn panel-reset" title="重置位置">⌖</button>
+            </div>
+          </div>
+          <div class="panel-content">
+            <button id="pauseBtn" class="primary-btn">暂停游戏</button>
+            <button id="quitBtn" class="secondary-btn">退出</button>
+          </div>
+          <div class="panel-resize-handle"></div>
         </div>
-        <div class="panel-resize-handle"></div>
       </div>
     </div>
     

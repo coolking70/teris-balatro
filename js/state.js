@@ -24,7 +24,9 @@ export function createInitialState() {
     board: createBoard(),
     currentPiece: null,
     nextPiece: null,
+    previewQueue: [],
     holdPiece: null,
+    holdQueue: [],
     canHold: true,
     score: 0,
     lines: 0,
@@ -59,10 +61,12 @@ export function createInitialState() {
     relaxedClear: 0,             // 宽松消除等级（0=正常，1=空1格，2=空2格）
     assemblyMode: false,         // 是否处于拼装模式
     assembledPieces: [],         // 拼装的方块队列
+    assemblyQueue: [],           // 待依次投放的拼装方块
     gravityPaused: false,        // 重力是否暂停
     timeStopActive: false,       // 时间停止是否生效
     timeStopEndTime: null,       // 时间停止结束时间
     extraPreviewCount: 0,        // 额外预览数量（来自消耗品）
+    previewBlocked: false,       // Boss技能导致的预览封锁
     comboEngineBonus: 0,         // 连击倍率额外增益
     hardDropBonus: 0,            // 硬降额外分数
     hardDropMultiplier: 1,       // 硬降分数倍率

@@ -346,17 +346,11 @@ export function skillRushMode(state) {
  * 策略大师技能：预览封锁 - 隐藏预览方块
  */
 export function skillPreviewBlock(state) {
-  // 临时减少预览数量
-  const originalPreviewCount = state.nextPieces ? state.nextPieces.length : 1;
-  if (state.nextPieces && state.nextPieces.length > 1) {
-    state.nextPieces = state.nextPieces.slice(0, 1);
-  }
-  
   return {
     name: 'previewBlock',
     message: '策略大师封锁了你的预览！',
     visual: 'block',
-    originalPreviewCount: originalPreviewCount,
+    previewBlocked: true,
     duration: 12000
   };
 }

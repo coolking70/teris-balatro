@@ -1,0 +1,28 @@
+[
+  {
+    "name": "wide",
+    "compact": true,
+    "leftColumns": 2,
+    "rightColumns": 2,
+    "boardWidth": 360,
+    "boardLeftGap": 0,
+    "boardRightGap": 0,
+    "viewport": {
+      "width": 1800,
+      "height": 1000
+    }
+  },
+  {
+    "name": "normal",
+    "compact": true,
+    "leftColumns": 1,
+    "rightColumns": 1,
+    "boardWidth": 336,
+    "boardLeftGap": 0,
+    "boardRightGap": 0,
+    "viewport": {
+      "width": 1280,
+      "height": 900
+    }
+  }
+]
