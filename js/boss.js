@@ -30,8 +30,9 @@ export function skillRockStrike(state) {
 /**
  * 方块巨人技能：重力场 - 加速下落
  */
-export function skillGravityField(state, originalDropInterval) {
-  const newInterval = Math.max(100, originalDropInterval / 3);
+export function skillGravityField(state, context = {}) {
+  const baseDropInterval = context.originalDropInterval || state.dropInterval || 1000;
+  const newInterval = Math.max(100, Math.floor(baseDropInterval / 3));
   
   return {
     name: 'gravityField',
@@ -106,7 +107,7 @@ export function skillTimeAccelerate(state) {
 export function skillRewind(state) {
   // 移除最上面3行非空行
   let rowsRemoved = 0;
-  for (let y = state.board.length - 1; y >= 0 && rowsRemoved < 3; y--) {
+  for (let y = 0; y < state.board.length && rowsRemoved < 3; y++) {
     if (state.board[y].some(cell => cell !== null)) {
       state.board[y] = Array(10).fill(null);
       rowsRemoved++;
@@ -176,16 +177,11 @@ export function skillMirror(state) {
  * 空间扭曲者技能：收缩 - 缩小可用空间
  */
 export function skillShrink(state) {
-  // 在左右各添加一列障碍
-  for (let y = 0; y < state.board.length; y++) {
-    state.board[y][0] = 'wall';
-    state.board[y][9] = 'wall';
-  }
-  
   return {
     name: 'shrink',
     message: '空间扭曲者收缩了空间！',
     visual: 'shrink',
+    shrinkWalls: true,
     duration: 12000
   };
 }
@@ -199,6 +195,7 @@ export function skillGravityShift(state) {
     message: '空间扭曲者改变了重力！小心侧向移动！',
     visual: 'rotate',
     shiftGravity: true,
+    gravityDirection: Math.random() < 0.5 ? -1 : 1,
     duration: 8000
   };
 }
@@ -231,9 +228,16 @@ export function skillDevour(state) {
 /**
  * 方块吞噬者技能：再生 - 恢复HP
  */
-export function skillRegenerate(state, boss) {
+export function skillRegenerate(state, context) {
+  const boss = context.boss;
   const healAmount = 500;
-  boss.hp = Math.min(boss.maxHp, boss.hp + healAmount);
+  
+  // 要真正回血，必须同步修改 levelTarget
+  const actualHeal = Math.min(healAmount, boss.maxHp - boss.hp);
+  if (actualHeal > 0) {
+    boss.hp += actualHeal;
+    state.levelTarget += actualHeal;
+  }
   
   return {
     name: 'regenerate',
@@ -246,7 +250,8 @@ export function skillRegenerate(state, boss) {
 /**
  * 方块吞噬者技能：饥饿 - 加速技能释放
  */
-export function skillHunger(state, boss) {
+export function skillHunger(state, context) {
+  const boss = context.boss;
   boss.skillInterval = Math.max(5000, boss.skillInterval - 3000);
   
   return {
@@ -257,7 +262,7 @@ export function skillHunger(state, boss) {
 }
 
 /**
- * 方块吞噬者技能：腐蚀 - 将方块变成垃圾
+ * 方块吞噬者技能：腐蚀 - 将方块变成垃圾并开启蔓延
  */
 export function skillCorruption(state) {
   // 将一些已放置方块变成垃圾
@@ -273,10 +278,55 @@ export function skillCorruption(state) {
   
   return {
     name: 'corruption',
-    message: '方块吞噬者腐蚀了你的方块！',
+    message: '方块吞噬者腐蚀了你的方块！(即将开始蔓延)',
     visual: 'corrupt',
     corrupted: corrupted
   };
+}
+
+/**
+ * 内部方法：处理腐蚀蔓延机制
+ */
+function spreadCorruption(state) {
+  const board = state.board;
+  if (!board) return;
+  const ROWS = board.length;
+  const COLS = board[0].length;
+  
+  const corruptedCells = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (board[r][c] === 'garbage') {
+        corruptedCells.push({r, c});
+      }
+    }
+  }
+  
+  if (corruptedCells.length === 0) return;
+  
+  // 每次蔓延的速度：基于当前存量，最多传染2~3个
+  const spreadCount = Math.min(3, Math.max(1, Math.ceil(corruptedCells.length * 0.1)));
+  corruptedCells.sort(() => Math.random() - 0.5); // 打乱
+  
+  let newlyCorrupted = 0;
+  for (let i = 0; i < spreadCount && i < corruptedCells.length; i++) {
+    const {r, c} = corruptedCells[i];
+    const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    dirs.sort(() => Math.random() - 0.5);
+    
+    for (const [dr, dc] of dirs) {
+      const nr = r + dr;
+      const nc = c + dc;
+      if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+        // 如果旁边的位置有正常方块，被传染
+        if (board[nr][nc] !== null && board[nr][nc] !== 'garbage') {
+          board[nr][nc] = 'garbage';
+          newlyCorrupted++;
+          break; // 这个病灶本次只感染一个目标
+        }
+      }
+    }
+  }
 }
 
 // ==================== 极速者技能（速攻流专属） ====================
@@ -313,14 +363,13 @@ export function skillComboBreaker(state) {
  * 极速者技能：速度吸取 - 降低玩家速度加成
  */
 export function skillSpeedDrain(state) {
-  // 临时降低速攻流效果
   const originalSpeedMultiplier = state.speedMultiplier || 1.0;
-  state.speedMultiplier = Math.max(1.0, originalSpeedMultiplier * 0.5);
   
   return {
     name: 'speedDrain',
     message: '极速者吸取了你的速度！',
     visual: 'drain',
+    speedMultiplier: Math.max(1.0, originalSpeedMultiplier * 0.5),
     originalSpeedMultiplier: originalSpeedMultiplier,
     duration: 10000
   };
@@ -359,8 +408,6 @@ export function skillPreviewBlock(state) {
  * 策略大师技能：暂留锁定 - 禁用暂留功能
  */
 export function skillHoldLock(state) {
-  state.holdLocked = true;
-  
   return {
     name: 'holdLock',
     message: '策略大师锁定了你的暂留功能！',
@@ -389,18 +436,7 @@ export function skillThinkLimit(state) {
 export function skillPatternDisrupt(state) {
   if (!state.currentPiece) return null;
   
-  // 随机旋转当前方块
   const rotations = Math.floor(Math.random() * 4);
-  for (let i = 0; i < rotations; i++) {
-    if (state.currentPiece.shape) {
-      // 顺时针旋转
-      const oldShape = state.currentPiece.shape;
-      const newShape = oldShape[0].map((_, colIndex) => 
-        oldShape.map(row => row[colIndex]).reverse()
-      );
-      state.currentPiece.shape = newShape;
-    }
-  }
   
   return {
     name: 'patternDisrupt',
@@ -557,6 +593,17 @@ export function updateBoss(boss, ms, state) {
   
   boss.skillTimer += ms;
   
+  // 处理吞噬者的额外被动：腐蚀蔓延
+  if (boss.type === BOSS_TYPES.DEVOURER) {
+    if (!boss.spreadTimer) boss.spreadTimer = 0;
+    boss.spreadTimer += ms;
+    // 每 4 秒尝试一次向外蔓延
+    if (boss.spreadTimer > 4000) {
+      boss.spreadTimer = 0;
+      spreadCorruption(state);
+    }
+  }
+  
   if (boss.skillTimer >= boss.skillInterval && !boss.isSkillActive) {
     boss.skillTimer = 0;
     
@@ -566,7 +613,10 @@ export function updateBoss(boss, ms, state) {
     const skillFn = getBossSkill(randomSkill);
     
     if (skillFn) {
-      const result = skillFn(state, boss);
+      const result = skillFn(state, {
+        boss,
+        originalDropInterval: state.dropInterval
+      });
       boss.currentSkill = randomSkill;
       return result;
     }
@@ -580,7 +630,9 @@ export function updateBoss(boss, ms, state) {
  */
 export function checkBossDefeated(boss, state) {
   if (!boss.isActive) return false;
-  return state.score >= boss.hp;
+  // 由于 boss.hp 记录的是剩余血量 (= state.levelTarget - state.score)
+  // 我们应当用 state.levelTarget 来判断是否击败boss，或者直接判断 boss.hp <= 0
+  return state.score >= state.levelTarget;
 }
 
 /**

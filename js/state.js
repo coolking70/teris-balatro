@@ -44,8 +44,8 @@ export function createInitialState() {
     levelTarget: Math.floor(config.level.targets[1] * multiplier), // 当前关卡目标分数（应用难度倍率）
     gold: 0,                     // 金币
     runDepth: 1,                 // 当前关卡数（第几关）
-    jokers: [],                  // 小丑卡数组
-    maxJokerSlots: config.run.startingJokerSlots, // 最大卡槽数
+    echoes: [],                  // 回响数组
+    maxResonanceSlots: config.run.startingResonanceSlots, // 最大共鸣槽数
     items: [],                   // 道具数组
     boardHistory: [],            // 棋盘历史（用于时间倒流）
     // Boss 战字段
@@ -73,6 +73,8 @@ export function createInitialState() {
     lockDelayMultiplier: 1,      // 锁定延迟倍率
     scoreMultiplier: 1,          // 全局得分倍率
     comboProtected: false,       // 一次性连击保护
+    shiftGravityDirection: 0,    // 重力转移方向：-1左，1右，0正常
+    rushModeLinesLeft: 0,        // 冲刺模式剩余需求
     usedHoldOrPreview: false,    // 当前方块周期中是否使用过暂留/预览
     lastActionWasHardDrop: false,// 上次锁定是否硬降
     currentPieceSpawnTime: 0,    // 当前方块生成时间

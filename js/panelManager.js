@@ -10,7 +10,7 @@ const DEFAULT_POSITIONS = {
   'next': { left: 20, top: 200, width: 180, height: 'auto' },
   'stats': { left: 20, top: 380, width: 180, height: 'auto' },
   'level': { left: 220, top: 20, width: 180, height: 'auto' },
-  'joker': { left: 420, top: 20, width: 200, height: 280 },
+  'echo': { left: 420, top: 20, width: 200, height: 280 },
   'items': { right: 20, top: 20, width: 200, height: 280 },
   'controls': { right: 220, top: 20, width: 200, height: 'auto' },
   'game-controls': { right: 220, top: 320, width: 180, height: 'auto' }

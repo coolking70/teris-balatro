@@ -1,0 +1,113 @@
+[
+  {
+    "model": "qwen3-coder-next",
+    "latency_s": 2.19,
+    "passed": 5,
+    "total": 5,
+    "ok": true,
+    "details": [
+      {
+        "name": "skillGravityField",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillSpeedDrain",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillShrink",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillPatternDisrupt",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "getGravityVector",
+        "ok": true,
+        "error": null
+      }
+    ],
+    "brief": ""
+  },
+  {
+    "model": "qwen3-coder-plus",
+    "latency_s": 7.42,
+    "passed": 4,
+    "total": 5,
+    "ok": false,
+    "details": [
+      {
+        "name": "skillGravityField",
+        "ok": false,
+        "error": "base is not defined"
+      },
+      {
+        "name": "skillSpeedDrain",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillShrink",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillPatternDisrupt",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "getGravityVector",
+        "ok": true,
+        "error": null
+      }
+    ],
+    "brief": ""
+  },
+  {
+    "model": "glm-5",
+    "latency_s": 31.55,
+    "ok": false,
+    "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"
+  },
+  {
+    "model": "kimi-k2.5",
+    "latency_s": 12.62,
+    "passed": 5,
+    "total": 5,
+    "ok": true,
+    "details": [
+      {
+        "name": "skillGravityField",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillSpeedDrain",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillShrink",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillPatternDisrupt",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "getGravityVector",
+        "ok": true,
+        "error": null
+      }
+    ],
+    "brief": "Implemented five standalone JavaScript functions: skillGravityField calculates reduced drop interval from base value without mutating state; skillSpeedDrain halves speed multiplier with original preserved; skillShrink returns wall shrink effect; skillPatternDisrupt returns random rotations if current piece exists; getGravityVector returns shifted or normal gravity direction vector."
+  }
+]

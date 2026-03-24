@@ -1,11 +1,17 @@
 import { BLOCK_SIZE, NEXT_BLOCK_SIZE, COLS, ROWS } from './constants.js';
 import { getGhostY } from './board.js';
 import { ITEM_DEFINITIONS } from './item.js';
+import { getEchoSellPrice, getItemSellPrice } from './run.js';
 
 const ITEMS = ITEM_DEFINITIONS;
 
 
 function drawBlock(ctx, x, y, color, size = BLOCK_SIZE, isGhost = false) {
+  // 修复 garbage 方块的颜色
+  if (color === 'garbage') {
+    color = '#555555';
+  }
+  
   if (isGhost) {
     // 幽灵方块样式
     ctx.strokeStyle = color;
@@ -33,6 +39,15 @@ function drawBlock(ctx, x, y, color, size = BLOCK_SIZE, isGhost = false) {
   // 内部高光点
   ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
   ctx.fillRect(x * size + 4, y * size + 4, 3, 3);
+
+  // 如果是炸弹属性的方块，额外贴一个炸弹图标标识
+  if (color === '#444444') {
+    ctx.fillStyle = '#fff';
+    ctx.font = `${Math.floor(size * 0.65)}px Arial`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('💣', x * size + size / 2, y * size + size / 2 + 1);
+  }
 }
 
 // 绘制带发光效果的方块
@@ -75,6 +90,8 @@ export function createRenderer({ canvas, nextCanvas, holdCanvas }) {
   const assemblyHelpEl = document.getElementById('assemblyHelp');
   const assemblyStoredListEl = document.getElementById('assemblyStoredList');
   const assemblyQueuedListEl = document.getElementById('assemblyQueuedList');
+  const bossStatusHud = document.getElementById('bossStatusHud');
+  const bossStatusListEl = document.getElementById('bossStatusList');
 
   const scoreEl = document.getElementById('score');
   const levelEl = document.getElementById('level');
@@ -154,9 +171,101 @@ export function createRenderer({ canvas, nextCanvas, holdCanvas }) {
     renderAssemblyList(assemblyQueuedListEl, queuedPieces, 'queued');
   }
 
+  function renderBossStatusChip({ label, value, variant }) {
+    const chip = document.createElement('div');
+    chip.className = `boss-status-chip ${variant}`;
+    const labelEl = document.createElement('span');
+    labelEl.textContent = label;
+    const valueEl = document.createElement('strong');
+    valueEl.textContent = value;
+    chip.append(labelEl, valueEl);
+    return chip;
+  }
+
+  function updateBossStatusHud(state) {
+    if (!bossStatusHud || !bossStatusListEl) return;
+
+    const chips = [];
+    if (state.shiftGravity) {
+      chips.push(renderBossStatusChip({
+        label: '重力转移',
+        value: state.shiftGravityDirection < 0 ? '← 左吸附' : '→ 右吸附',
+        variant: 'gravity'
+      }));
+    }
+    if (state.rushMode) {
+      chips.push(renderBossStatusChip({
+        label: '冲刺模式',
+        value: `剩余 ${state.rushModeLinesLeft || 0} 行`,
+        variant: 'rush'
+      }));
+    }
+    if (state.previewBlocked) {
+      chips.push(renderBossStatusChip({
+        label: '预览封锁',
+        value: '仅显示首个',
+        variant: 'preview'
+      }));
+    }
+    if (state.holdLocked) {
+      chips.push(renderBossStatusChip({
+        label: '暂留锁定',
+        value: 'C 已禁用',
+        variant: 'hold'
+      }));
+    }
+    if (state.isPaused && state.boss?.isActive) {
+      chips.push(renderBossStatusChip({
+        label: '时间冻结',
+        value: '当前块静止',
+        variant: 'time'
+      }));
+    }
+
+    bossStatusHud.style.display = chips.length > 0 ? 'block' : 'none';
+    bossStatusListEl.replaceChildren(...chips);
+  }
+
   function drawBoard(state) {
     ctx.fillStyle = '#0a0a1a';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (state.shiftGravity) {
+      const isLeft = state.shiftGravityDirection < 0;
+      const gradient = ctx.createLinearGradient(
+        isLeft ? 0 : canvas.width,
+        0,
+        isLeft ? canvas.width * 0.4 : canvas.width * 0.6,
+        0
+      );
+      gradient.addColorStop(0, isLeft ? 'rgba(86, 181, 255, 0.24)' : 'rgba(86, 181, 255, 0.24)');
+      gradient.addColorStop(1, 'rgba(86, 181, 255, 0)');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = 'rgba(142, 208, 255, 0.5)';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.textAlign = 'center';
+      const arrow = isLeft ? '← ← ←' : '→ → →';
+      for (let y = 40; y < canvas.height; y += 90) {
+        ctx.fillText(arrow, isLeft ? 34 : canvas.width - 34, y);
+      }
+    }
+
+    if (state.rushMode) {
+      const rushGlow = ctx.createRadialGradient(
+        canvas.width / 2,
+        canvas.height / 2,
+        30,
+        canvas.width / 2,
+        canvas.height / 2,
+        canvas.height * 0.7
+      );
+      rushGlow.addColorStop(0, 'rgba(255, 60, 60, 0)');
+      rushGlow.addColorStop(1, 'rgba(255, 60, 60, 0.14)');
+      ctx.fillStyle = rushGlow;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
 
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
     for (let r = 0; r < ROWS; r++) {
@@ -167,6 +276,10 @@ export function createRenderer({ canvas, nextCanvas, holdCanvas }) {
 
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
+        if (state.shrinkWalls && (c === 0 || c === COLS - 1)) {
+          drawBlock(ctx, c, r, '#333333');
+          continue;
+        }
         if (state.board[r][c]) {
           drawBlock(ctx, c, r, state.board[r][c]);
         }
@@ -179,7 +292,11 @@ export function createRenderer({ canvas, nextCanvas, holdCanvas }) {
     for (let r = 0; r < state.currentPiece.shape.length; r++) {
       for (let c = 0; c < state.currentPiece.shape[r].length; c++) {
         if (state.currentPiece.shape[r][c]) {
-          drawBlock(ctx, state.currentPiece.x + c, state.currentPiece.y + r, state.currentPiece.color);
+          if (state.rushMode) {
+            drawGlowingBlock(ctx, state.currentPiece.x + c, state.currentPiece.y + r, state.currentPiece.color, BLOCK_SIZE, 0.42);
+          } else {
+            drawBlock(ctx, state.currentPiece.x + c, state.currentPiece.y + r, state.currentPiece.color);
+          }
         }
       }
     }
@@ -225,7 +342,7 @@ export function createRenderer({ canvas, nextCanvas, holdCanvas }) {
   function drawNextPiece(state) {
     const previews = getVisiblePreviewPieces(state);
     const previewCount = Math.max(1, previews.length);
-    const sectionHeight = 88;
+    const sectionHeight = NEXT_BLOCK_SIZE * 4;
     nextCanvas.height = previewCount * sectionHeight;
 
     nextCtx.fillStyle = '#0a0a1a';
@@ -361,6 +478,7 @@ export function createRenderer({ canvas, nextCanvas, holdCanvas }) {
     drawGhostPiece(state);
     drawPiece(state);
     updateAssemblyHud(state);
+    updateBossStatusHud(state);
   }
 
   function showGameOver(state) {
@@ -377,6 +495,7 @@ export function createRenderer({ canvas, nextCanvas, holdCanvas }) {
       strategyScore: 0,
       currentPiece: null
     });
+    updateBossStatusHud({});
   }
 
   // 道具栏渲染
@@ -404,6 +523,11 @@ export function createRenderer({ canvas, nextCanvas, holdCanvas }) {
             <div class="item-desc">${itemDef.description}</div>
           </div>
           ${item.count > 1 ? `<div class="item-count">x${item.count}</div>` : ''}
+          ${state.inShopOrReward ? `
+            <div style="margin-top: 6px; text-align: right;">
+              <button class="sell-btn" data-sell-item="${i}" style="background:#e74c3c;color:#fff;border:none;border-radius:4px;padding:3px 8px;cursor:pointer;font-size:12px;">出售 +${getItemSellPrice(item)}金</button>
+            </div>
+          ` : ''}
         `;
       } else {
         slot.classList.add('empty');
@@ -458,50 +582,55 @@ export function createRenderer({ canvas, nextCanvas, holdCanvas }) {
     }
   }
 
-    // 小丑卡槽渲染
-    function renderJokerSlots(state) {
-      const container = document.getElementById('jokerSlots');
-      const countEl = document.getElementById('jokerSlotsCount');
+    // 回响槽渲染
+    function renderResonanceSlots(state) {
+      const container = document.getElementById('resonanceSlots');
+      const countEl = document.getElementById('resonanceSlotsCount');
       if (!container) return;
 
       container.innerHTML = '';
 
       // 更新数量显示
       if (countEl) {
-        countEl.textContent = `${state.jokers.length}/${state.maxJokerSlots}`;
+        countEl.textContent = `${state.echoes.length}/${state.maxResonanceSlots}`;
       }
 
-      // 显示所有卡槽（包括空的）
-      for (let i = 0; i < state.maxJokerSlots; i++) {
+      // 显示所有共鸣槽（包括空的）
+      for (let i = 0; i < state.maxResonanceSlots; i++) {
         const slot = document.createElement('div');
-        slot.className = 'joker-slot';
+        slot.className = 'echo-slot';
 
-        const joker = state.jokers[i];
-        if (joker) {
-          // 获取小丑卡的图标（根据稀有度）
+        const echo = state.echoes[i];
+        if (echo) {
+          // 获取回响的图标（根据稀有度）
           const rarityIcons = {
             common: '🃏',
             uncommon: '🎴',
             rare: '🃟',
             legendary: '👑'
           };
-          const icon = rarityIcons[joker.rarity] || '🃏';
+          const icon = rarityIcons[echo.rarity] || '🃏';
           
           slot.innerHTML = `
-            <div class="joker-icon">${icon}</div>
-            <div class="joker-info">
-              <div class="joker-name">${joker.name}</div>
-              <div class="joker-desc">${joker.description}</div>
+            <div class="echo-icon">${icon}</div>
+            <div class="echo-info">
+              <div class="echo-name">${echo.name}</div>
+              <div class="echo-desc">${echo.description}</div>
             </div>
-            ${joker.level > 1 ? `<div class="joker-level">Lv.${joker.level}</div>` : ''}
+            ${echo.level > 1 ? `<div class="echo-level">Lv.${echo.level}</div>` : ''}
+            ${state.inShopOrReward ? `
+              <div style="margin-top: 6px; text-align: right;">
+                <button class="sell-btn" data-sell-echo="${i}" style="background:#e74c3c;color:#fff;border:none;border-radius:4px;padding:3px 8px;cursor:pointer;font-size:12px;">出售 +${getEchoSellPrice(echo)}金</button>
+              </div>
+            ` : ''}
           `;
         } else {
           slot.classList.add('empty');
           slot.innerHTML = `
-            <div class="joker-icon">⬜</div>
-            <div class="joker-info">
-              <div class="joker-name">空卡槽</div>
-              <div class="joker-desc">通关获得小丑卡</div>
+            <div class="echo-icon">⬜</div>
+            <div class="echo-info">
+              <div class="echo-name">空共鸣槽</div>
+              <div class="echo-desc">通关获得回响</div>
             </div>
           `;
         }
@@ -520,11 +649,13 @@ export function createRenderer({ canvas, nextCanvas, holdCanvas }) {
       if (state.buildType && state.buildType !== 'balanced') {
         const buildNames = {
           speed: '⚡速攻流',
-          strategy: '🧠策略流'
+          strategy: '🧠策略流',
+          defense: '🛡️防御流'
         };
         const buildColors = {
           speed: '#ff6b35',
-          strategy: '#4ecdc4'
+          strategy: '#4ecdc4',
+          defense: '#4a90e2'
         };
         
         buildTypeEl.textContent = buildNames[state.buildType] || state.buildType;
@@ -548,7 +679,7 @@ export function createRenderer({ canvas, nextCanvas, holdCanvas }) {
     renderItemSlots,
     showItemEffectToast,
     animateItemUse,
-    renderJokerSlots,
+    renderResonanceSlots,
     renderBuildType
   };
 }

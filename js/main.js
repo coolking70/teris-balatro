@@ -8,6 +8,7 @@ import { getGhostY } from './board.js';
 import { createRunManager } from './runManager.js';
 import { useItem, createItem } from './item.js';
 import { createAnimationManager } from './animation.js';
+import { calculateEchoEffect } from './echo/index.js';
 import { 
   initAudio, 
   playSound, 
@@ -18,7 +19,7 @@ import {
   stopBGM,
   AUDIO_CONFIG
 } from './audio.js';
-import { getBossList, BOSS_TYPES, startBossFight } from './boss.js';
+import { getBossList, getBossSkill, BOSS_TYPES, startBossFight } from './boss.js';
 import { loadGame, hasSave } from './save.js';
 import { initPanelManager } from './panelManager.js';
 
@@ -549,7 +550,16 @@ function initGame() {
     renderer,
     animationManager,
     onLevelComplete: handleLevelComplete,
-    onBossSkill: handleBossSkill
+    onBossSkill: handleBossSkill,
+    onDeath: (state) => {
+      if (state.isGameOver) {
+        // 生命耗尽，显示最终游戏结束界面
+        renderer.showGameOver(state);
+      } else if (runManager) {
+        // 还有生命，显示失败/重试界面
+        runManager.showLevelFail(state);
+      }
+    }
   });
 
   // 创建关卡管理器
@@ -557,7 +567,8 @@ function initGame() {
 
   // 绑定输入
   detachInputHandlers = attachInputHandlers({
-    getState: () => game.getState(),
+    getState: () => game?.getState() || {},
+    shouldBlockInput: () => runManager?.isModalOpen?.() || game?.getState()?.bossFrozen || false,
     onMoveLeft: () => { if (game) { game.move(-1); game.render(); } },
     onMoveRight: () => { if (game) { game.move(1); game.render(); } },
     onSoftDrop: () => { if (game) { game.softDrop(); game.render(); } },
@@ -573,11 +584,31 @@ function initGame() {
   renderer.drawBoard(game.getState());
   renderer.drawNextPiece(game.getState());
   renderer.drawHoldPiece(game.getState());
-  renderer.renderJokerSlots(game.getState());
+  renderer.renderResonanceSlots(game.getState());
+
+  // 启动Boss面板同步更新
+  startBossPanelUpdate();
 }
 
 function handleLevelComplete(state) {
   game.pause();
+  
+  // 触发关卡结束的回响特效（由于游戏本身暂停，在这里触动最安全）
+  if (state.echoes) {
+    const echoEffect = calculateEchoEffect(state.echoes, {}, state.level, state, 'levelEnd');
+    if (echoEffect.gold > 0) {
+      state.gold += echoEffect.gold;
+      renderer.updateStats(state);
+      
+      // 播放结算金币飞行动画 (贪欲结晶等)
+      if (echoEffect.coords && animationManager) {
+        if (typeof animationManager.playGoldFlight === 'function') {
+          animationManager.playGoldFlight(echoEffect.coords, echoEffect.gold);
+        }
+      }
+    }
+  }
+
   runManager.showRewardScreen(state);
 }
 
@@ -604,7 +635,7 @@ function handleUseItem(itemIndex) {
     renderer.animateItemUse(itemIndex);
     renderer.showItemEffectToast(result.message, item.description || '');
     renderer.renderItemSlots(state);
-    renderer.renderJokerSlots(state);
+    renderer.renderResonanceSlots(state);
     game.render();
   } else {
     renderer.showItemEffectToast('使用失败', result.message);
@@ -710,6 +741,20 @@ window.__debugGame = {
   startBossPanelUpdate,
   stopBossPanelUpdate,
   showBossSkillEffect,
+  triggerBossSkill: (skillName, overrides = {}) => {
+    if (!game) return null;
+    const skillFn = getBossSkill(skillName);
+    if (!skillFn) return null;
+    const result = skillFn(game.getState(), {
+      boss: game.getState().boss,
+      originalDropInterval: game.getState().dropInterval
+    });
+    if (!result) return null;
+    const finalResult = { ...result, ...overrides };
+    game.applyBossSkillEffect?.(finalResult);
+    game.render?.();
+    return finalResult;
+  },
   giveItem: (itemId) => {
     if (!game) return false;
     const item = createItem(itemId);

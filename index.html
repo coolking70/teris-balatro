@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>俄罗斯方块 × 小丑卡</title>
+  <title>俄罗斯方块 × 回响</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <!-- 开始菜单界面 -->
   <div id="startMenu" class="start-menu">
     <div class="menu-content">
-      <h1 class="game-title">俄罗斯方块 × 小丑卡</h1>
+      <h1 class="game-title">俄罗斯方块 × 回响</h1>
       <p class="game-subtitle">Roguelike 方块冒险</p>
       
       <div class="menu-buttons">
@@ -254,6 +254,11 @@
               <div class="skill-text" id="skillText">Boss技能发动！</div>
             </div>
 
+            <div id="bossStatusHud" class="boss-status-hud" style="display: none;">
+              <div class="boss-status-title">战斗状态</div>
+              <div class="boss-status-list" id="bossStatusList"></div>
+            </div>
+
             <!-- 拼装模式状态条 -->
             <div id="assemblyHud" class="assembly-hud" style="display: none;">
               <div class="assembly-hud-row">
@@ -289,13 +294,17 @@
               <p>当前得分：<span id="rewardScore">0</span> / 目标：<span id="rewardTarget">0</span></p>
               <p>选择一个奖励：</p>
               <div class="reward-options" id="rewardOptions"></div>
+              <button id="skipRewardBtn" class="secondary-btn">跳过奖励，直接下一关</button>
             </div>
             
             <!-- 商店界面 -->
             <div class="shop-screen" id="shopScreen" style="display: none;">
               <h2>商店</h2>
               <p>当前金币：<span id="shopGold">0</span></p>
-              <div class="shop-items" id="shopItems"></div>
+              <div class="shop-section">
+                <div class="shop-section-title">购买物品</div>
+                <div class="shop-items" id="shopItems"></div>
+              </div>
               <button id="shopContinueBtn" class="primary-btn">继续</button>
             </div>
             
@@ -311,16 +320,16 @@
       </div>
 
       <div class="layout-sidebar layout-sidebar-right">
-        <!-- 小丑卡槽面板 -->
-        <div class="floating-panel" id="panel-joker" data-panel-id="joker">
+        <!-- 回响槽面板 -->
+        <div class="floating-panel" id="panel-echo" data-panel-id="echo">
           <div class="panel-header">
-            <span class="panel-title">小丑卡槽 (<span id="jokerSlotsCount">0/5</span>)</span>
+            <span class="panel-title">回响槽 (<span id="resonanceSlotsCount">0/5</span>)</span>
             <div class="panel-controls">
               <button class="panel-btn panel-reset" title="重置位置">⌖</button>
             </div>
           </div>
           <div class="panel-content">
-            <div class="joker-slots" id="jokerSlots"></div>
+            <div class="echo-slots" id="resonanceSlots"></div>
           </div>
           <div class="panel-resize-handle"></div>
         </div>

@@ -2,7 +2,7 @@
 // 参考文档：docs/design/11-实现清单与配置表.md
 
 import { config } from './config.js';
-import { randomJoker, createJoker } from './joker/index.js';
+import { randomEcho, createEcho } from './echo/index.js';
 import { startBossFight, endBossFight, randomBossType, getAppropriateBossType, BOSS_TYPES } from './boss.js';
 import { getDifficultyMultiplier } from './main.js';
 import { detectBuildType } from './build.js';
@@ -14,12 +14,40 @@ export const RUN_ITEM_POOL = [
   'timeStop',
   'preview',
   'slotExpand',
-  'coinBag',
   'comboEngine',
   'hardDrop',
   'swap',
-  'rewind'
+  'rewind',
+  'chaosOrb',
+  'gravityAnchor',
+  'timeCrystal',
+  'volatileCore'
 ];
+
+const ECHO_SELL_PRICES = {
+  common: 20,
+  uncommon: 35,
+  rare: 55,
+  legendary: 90
+};
+
+export function getItemShopCost(item) {
+  if (!item) return 0;
+  if (item.goldCost) return item.goldCost;
+  if (item.rarity === 'legendary') return 120;
+  if (item.rarity === 'rare') return 70;
+  if (item.rarity === 'uncommon') return 50;
+  return 30;
+}
+
+export function getItemSellPrice(item) {
+  return Math.max(10, Math.floor(getItemShopCost(item) * 0.5));
+}
+
+export function getEchoSellPrice(echo) {
+  if (!echo) return 0;
+  return ECHO_SELL_PRICES[echo.rarity] || 20;
+}
 
 export function getEligibleRunItemIds(state) {
   const generalIds = RUN_ITEM_POOL.filter((itemId) => !ITEM_DEFINITIONS[itemId]?.buildType);
@@ -71,15 +99,15 @@ export function createRewardPool(state) {
   
   // 随机生成 3 个奖励
   for (let i = 0; i < 3; i++) {
-    const rewardType = Math.random() < 0.7 ? 'joker' : 'item';
+    const rewardType = Math.random() < 0.7 ? 'echo' : 'item';
     
-    if (rewardType === 'joker') {
-      const joker = randomJoker();
+    if (rewardType === 'echo') {
+      const echo = randomEcho();
       rewards.push({
-        type: 'joker',
-        data: joker,
-        displayName: joker.name,
-        description: joker.description
+        type: 'echo',
+        data: echo,
+        displayName: echo.name,
+        description: echo.description
       });
     } else {
       const item = pickEligibleRunItem(state);
@@ -99,12 +127,12 @@ export function createRewardPool(state) {
  * 应用奖励到状态
  */
 export function applyReward(state, reward) {
-  if (reward.type === 'joker') {
-    if (state.jokers.length < state.maxJokerSlots) {
-      state.jokers.push(reward.data);
-      return { success: true, message: `获得小丑卡：${reward.data.name}` };
+  if (reward.type === 'echo') {
+    if (state.echoes.length < state.maxResonanceSlots) {
+      state.echoes.push(reward.data);
+      return { success: true, message: `获得回响：${reward.data.name}` };
     } else {
-      return { success: false, message: '卡槽已满！' };
+      return { success: false, message: '共鸣槽已满！' };
     }
   } else if (reward.type === 'item') {
     return acquireItem(state, reward.data);
@@ -157,8 +185,12 @@ export function nextLevel(state) {
     }
   }
   
-  // 清空棋盘
-  state.board = Array(20).fill(null).map(() => Array(10).fill(null));
+  // 检查是否持有结构投影（场上方块残留）
+  const keepBoard = state.echoes && state.echoes.some(e => e.id === 'structuralProjection');
+  if (!keepBoard) {
+    // 正常清空棋盘
+    state.board = Array(20).fill(null).map(() => Array(10).fill(null));
+  }
   
   // 重置连击和 B2B
   state.combo = 0;
@@ -190,7 +222,7 @@ export function levelFail(state) {
  * 商店购买（简化版）
  */
 export function buyItem(state, item) {
-  const itemCost = item.rarity === 'uncommon' ? 50 : 30;
+  const itemCost = getItemShopCost(item);
   
   if (state.gold < itemCost) {
     return { success: false, message: '金币不足！' };
@@ -205,6 +237,28 @@ export function buyItem(state, item) {
   }
 
   return { success: true, message: `购买成功：${item.name}` };
+}
+
+export function sellItem(state, itemIndex) {
+  if (!state.items || !state.items[itemIndex]) {
+    return { success: false, message: '没有可出售的道具' };
+  }
+
+  const [item] = state.items.splice(itemIndex, 1);
+  const sellPrice = getItemSellPrice(item);
+  state.gold += sellPrice;
+  return { success: true, message: `出售成功：${item.name}`, gold: sellPrice };
+}
+
+export function sellEcho(state, echoIndex) {
+  if (!state.echoes || !state.echoes[echoIndex]) {
+    return { success: false, message: '没有可出售的回响' };
+  }
+
+  const [echo] = state.echoes.splice(echoIndex, 1);
+  const sellPrice = getEchoSellPrice(echo);
+  state.gold += sellPrice;
+  return { success: true, message: `出售成功：${echo.name}`, gold: sellPrice };
 }
 
 /**

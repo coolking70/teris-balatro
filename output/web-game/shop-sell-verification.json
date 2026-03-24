@@ -1,0 +1,23 @@
+{
+  "beforeBlockedMove": {
+    "x": 4,
+    "gold": 100,
+    "jokerCount": 2,
+    "itemCount": 1,
+    "shopVisible": true
+  },
+  "afterBlockedMove": {
+    "x": 4,
+    "gold": 100,
+    "jokerCount": 2,
+    "itemCount": 1
+  },
+  "afterSellJoker": {
+    "gold": 120,
+    "jokerCount": 1
+  },
+  "afterSellItem": {
+    "gold": 135,
+    "itemCount": 0
+  }
+}

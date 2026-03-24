@@ -1,0 +1,112 @@
+[
+  {
+    "model": "qwen3.5-plus",
+    "ok": false,
+    "error": "TimeoutError: The read operation timed out"
+  },
+  {
+    "model": "qwen3-max-2026-01-23",
+    "latency_s": 14.7,
+    "passed": 5,
+    "total": 5,
+    "ok": true,
+    "details": [
+      {
+        "name": "skillGravityField",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillSpeedDrain",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillShrink",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillPatternDisrupt",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "getGravityVector",
+        "ok": true,
+        "error": null
+      }
+    ],
+    "brief": "Implements five game skill functions and a gravity vector utility without mutating input state."
+  },
+  {
+    "model": "glm-4.7",
+    "latency_s": 28.8,
+    "passed": 5,
+    "total": 5,
+    "ok": true,
+    "details": [
+      {
+        "name": "skillGravityField",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillSpeedDrain",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillShrink",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillPatternDisrupt",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "getGravityVector",
+        "ok": true,
+        "error": null
+      }
+    ],
+    "brief": "Implemented five skill functions for a game: gravityField (speeds up drop rate), speedDrain (reduces speed multiplier), shrink (shrinks walls), patternDisrupt (randomizes piece rotation), and getGravityVector (returns gravity direction based on state)."
+  },
+  {
+    "model": "MiniMax-M2.5",
+    "latency_s": 33.32,
+    "passed": 4,
+    "total": 5,
+    "ok": false,
+    "details": [
+      {
+        "name": "skillGravityField",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillSpeedDrain",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillShrink",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillPatternDisrupt",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "getGravityVector",
+        "ok": false,
+        "error": "wrong gravity vector"
+      }
+    ],
+    "brief": "Implements five skill functions (gravity field, speed drain, shrink, pattern disrupt) and a gravity vector helper."
+  }
+]

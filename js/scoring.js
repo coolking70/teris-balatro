@@ -1,6 +1,6 @@
 // 计分系统模块
 // 参考文档：docs/design/11-实现清单与配置表.md
-// 结算顺序：基础分 → 连击 → 背靠背 → 小丑卡 → 固定加成
+// 结算顺序：基础分 → 连击 → 背靠背 → 回响 → 固定加成
 
 import { config } from './config.js';
 
@@ -110,10 +110,10 @@ export function checkPerfectClear(board) {
  * 计算最终得分
  * @param {Object} context - 计分上下文
  * @param {number} level - 当前等级
- * @param {Array} jokers - 小丑卡数组
+ * @param {Array} echoes - 回响数组
  * @returns {Object} 包含基础分、倍率、最终分等信息
  */
-export function calculateScore(context, level, jokers = []) {
+export function calculateScore(context, level, echoes = []) {
   let totalMultiplier = 1;
   let flatBonus = 0;
   const breakdown = [];
@@ -135,17 +135,17 @@ export function calculateScore(context, level, jokers = []) {
     breakdown.push({ name: '背靠背', value: config.score.b2b + 'x' });
   }
 
-  // 4. 小丑卡效果
-  for (const joker of jokers) {
-    if (joker.effect && typeof joker.effect === 'function') {
-      const effect = joker.effect(context, level);
+  // 4. 回响效果
+  for (const echo of echoes) {
+    if (echo.effect && typeof echo.effect === 'function') {
+      const effect = echo.effect(context, level);
       if (effect.multiplier) {
         totalMultiplier *= effect.multiplier;
-        breakdown.push({ name: joker.name, value: effect.multiplier + 'x' });
+        breakdown.push({ name: echo.name, value: effect.multiplier + 'x' });
       }
       if (effect.flat) {
         flatBonus += effect.flat;
-        breakdown.push({ name: joker.name, value: '+' + effect.flat });
+        breakdown.push({ name: echo.name, value: '+' + effect.flat });
       }
     }
   }

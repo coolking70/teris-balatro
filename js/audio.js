@@ -85,6 +85,18 @@ export function initAudio() {
   if (!audioContext) {
     try {
       audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      
+      // 注册一次性全局交互事件来显式激活 AudioContext (现代浏览器安全策略)
+      const resumeAudio = () => {
+        if (audioContext && audioContext.state === 'suspended') {
+          audioContext.resume();
+        }
+        document.removeEventListener('click', resumeAudio);
+        document.removeEventListener('keydown', resumeAudio);
+      };
+      document.addEventListener('click', resumeAudio, { once: true });
+      document.addEventListener('keydown', resumeAudio, { once: true });
+      
     } catch (e) {
       console.warn('Web Audio API not supported');
       AUDIO_CONFIG.enabled = false;
@@ -430,7 +442,9 @@ export function playBGM() {
   let noteIndex = 0;
   
   const playNextNote = () => {
-    if (!AUDIO_CONFIG.bgmEnabled || !audioContext) {
+    if (!AUDIO_CONFIG.bgmEnabled || !audioContext || audioContext.state === 'suspended') {
+      // 等待用户交互恢复 audioContext
+      bgmInterval = setTimeout(playNextNote, 1000);
       return;
     }
 

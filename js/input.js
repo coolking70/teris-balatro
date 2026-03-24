@@ -9,6 +9,7 @@ const INPUT_KEYS = new Set([
 
 export function attachInputHandlers({
   getState,
+  shouldBlockInput = () => false,
   onMoveLeft,
   onMoveRight,
   onSoftDrop,
@@ -28,6 +29,10 @@ export function attachInputHandlers({
     }
 
     if (state.isGameOver) return;
+
+    if (shouldBlockInput()) {
+      return;
+    }
 
     if (state.isPaused && e.key !== 'p' && e.key !== 'P') {
       return;

@@ -5,9 +5,9 @@ import { collision, clearLines, placePiece } from './board.js';
 import { updateBoss, checkBossDefeated, endBossFight, startBossFight } from './boss.js';
 import { playSound } from './audio.js';
 import { applyBuildEffects, canClearLineRelaxed } from './build.js';
-import { checkTimeStop, saveBoardHistory } from './item.js';
+import { checkTimeStop, saveBoardHistory, compactBoard } from './item.js';
 
-export function createGame({ renderer, nextPieceFactory = randomPiece, resetPieceSource = resetSevenBag, onLevelComplete = null, animationManager = null, onBossSkill = null }) {
+export function createGame({ renderer, nextPieceFactory = randomPiece, resetPieceSource = resetSevenBag, onLevelComplete = null, onDeath = null, animationManager = null, onBossSkill = null }) {
   const state = createInitialState();
   let rafId = null;
   let lastTime = 0;
@@ -16,6 +16,8 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
   let levelCompleteCallback = onLevelComplete;
   let bossSkillCallback = onBossSkill;
   const pendingTimeouts = new Set();
+  const bossEffectTimeouts = new Map();
+  const bossEffectOriginals = new Map();
 
   function scheduleTimeout(callback, delay) {
     const timeoutId = setTimeout(() => {
@@ -29,6 +31,38 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
   function clearPendingTimeouts() {
     pendingTimeouts.forEach((timeoutId) => clearTimeout(timeoutId));
     pendingTimeouts.clear();
+    bossEffectTimeouts.clear();
+    bossEffectOriginals.clear();
+  }
+
+  function rememberBossOriginal(effectKey, value) {
+    if (!bossEffectOriginals.has(effectKey)) {
+      bossEffectOriginals.set(effectKey, value);
+    }
+  }
+
+  function consumeBossOriginal(effectKey, fallbackValue) {
+    const value = bossEffectOriginals.has(effectKey)
+      ? bossEffectOriginals.get(effectKey)
+      : fallbackValue;
+    bossEffectOriginals.delete(effectKey);
+    return value;
+  }
+
+  function scheduleBossEffectReset(effectKey, callback, delay) {
+    const existingTimeout = bossEffectTimeouts.get(effectKey);
+    if (existingTimeout) {
+      clearTimeout(existingTimeout);
+      pendingTimeouts.delete(existingTimeout);
+    }
+
+    const timeoutId = scheduleTimeout(() => {
+      bossEffectTimeouts.delete(effectKey);
+      callback();
+    }, delay);
+
+    bossEffectTimeouts.set(effectKey, timeoutId);
+    return timeoutId;
   }
 
   function resetLoopTiming() {
@@ -37,7 +71,15 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
   }
 
   function isOnGround() {
-    return collision(state, state.currentPiece, 0, 1);
+    const { dx, dy } = getGravityVector();
+    return collision(state, state.currentPiece, dx, dy);
+  }
+
+  function getGravityVector() {
+    if (state.shiftGravity) {
+      return { dx: state.shiftGravityDirection || 1, dy: 0 };
+    }
+    return { dx: 0, dy: 1 };
   }
 
   function clonePiece(piece, { preservePosition = false } = {}) {
@@ -120,10 +162,62 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
 
   function performLock() {
     saveBoardHistory(state);
-    placePiece(state, state.currentPiece);
+    const piece = state.currentPiece;
+    placePiece(state, piece);
     playSound('lock');
     
-    const result = clearLines(state, state.currentPiece);
+    // 如果当前块是炸弹，则全屏起爆并下落填补
+    if (piece && piece.isBomb) {
+      let destroyedCount = 0;
+      const coordsToClear = new Set();
+
+      for (let r = 0; r < piece.shape.length; r++) {
+        for (let c = 0; c < piece.shape[r].length; c++) {
+          if (piece.shape[r][c]) {
+            const x = piece.x + c;
+            const y = piece.y + r;
+            
+            // 将自身及周围一圈共9格标记将被摧毁
+            for (let dy = -1; dy <= 1; dy++) {
+              for (let dx = -1; dx <= 1; dx++) {
+                const targetY = y + dy;
+                const targetX = x + dx;
+                if (targetY >= 0 && targetY < state.board.length && targetX >= 0 && targetX < state.board[0].length) {
+                  coordsToClear.add(`${targetY},${targetX}`);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      coordsToClear.forEach(coordStr => {
+        const [ty, tx] = coordStr.split(',').map(Number);
+        if (state.board[ty][tx] !== null) {
+          state.board[ty][tx] = null;
+          destroyedCount++;
+        }
+      });
+      
+      if (destroyedCount > 0) {
+        playSound('damage');
+        compactBoard(state.board); // 引爆后填补空洞下落
+      }
+    }
+    
+    const result = clearLines(state, piece);
+    if (state.rushMode && result.linesCleared > 0) {
+      state.rushModeLinesLeft = Math.max(0, (state.rushModeLinesLeft || 0) - result.linesCleared);
+      if (state.rushModeLinesLeft === 0) {
+        state.rushMode = false;
+        // 提前结束冲刺惩罚
+        if (bossEffectTimeouts.has('rushMode')) {
+          clearTimeout(bossEffectTimeouts.get('rushMode'));
+          bossEffectTimeouts.delete('rushMode');
+          state.dropInterval = consumeBossOriginal('rushModeDropInterval', state.dropInterval);
+        }
+      }
+    }
     if (result.linesCleared > 0) {
       renderer.updateStats(state);
       
@@ -157,6 +251,13 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
         const isTSpin = result.tSpinType !== 'none';
         animationManager.playLineClear(result.lines, type, isTSpin, result.isPerfectClear);
         animationManager.recordClear(result.linesCleared, isTSpin || result.linesCleared === 4);
+        
+        // 如果产生了金币，并且有坐标数据，播放金币飞行动画
+        if (result.earnedGold > 0 && result.clearedCoords) {
+           if (typeof animationManager.playGoldFlight === 'function') {
+             animationManager.playGoldFlight(result.clearedCoords, result.earnedGold);
+           }
+        }
       }
       
       // 显示 T-Spin 或 Perfect Clear 信息
@@ -194,19 +295,21 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
   }
 
   function stepGravity() {
-    if (collision(state, state.currentPiece, 0, 1)) {
+    const { dx, dy } = getGravityVector();
+    if (collision(state, state.currentPiece, dx, dy)) {
       startLock();
       return false;
     }
-    state.currentPiece.y++;
-    if (collision(state, state.currentPiece, 0, 1)) {
+    state.currentPiece.x += dx;
+    state.currentPiece.y += dy;
+    if (collision(state, state.currentPiece, dx, dy)) {
       startLock();
     }
     return true;
   }
 
   function updateByMs(ms) {
-    if (state.isPaused || state.isGameOver || isPausedExternally || !state.currentPiece) return;
+    if (state.isPaused || state.isGameOver || isPausedExternally || !state.currentPiece || state.bossFrozen) return;
 
     if (checkTimeStop(state)) {
       updateLock(ms);
@@ -224,6 +327,25 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
       const result = endBossFight(state.boss, state);
       console.log(result.message);
       state.boss = null; // Boss 战结束
+      
+      // 清空所有的 Boss 带来的异常状态与定时器
+      state.shrinkWalls = false;
+      state.bossFrozen = false;
+      state.previewBlocked = false;
+      state.holdLocked = false;
+      state.rushMode = false;
+      state.rushModeLinesLeft = 0;
+      state.shiftGravity = false;
+      state.shiftGravityDirection = 0;
+      
+      // 恢复原数值
+      if (bossEffectTimeouts.has('dropInterval')) state.dropInterval = consumeBossOriginal('dropInterval', state.dropInterval);
+      if (bossEffectTimeouts.has('lockDelayMultiplier')) state.lockDelayMultiplier = consumeBossOriginal('lockDelayMultiplier', 1);
+      if (bossEffectTimeouts.has('speedDrain')) state.speedMultiplier = consumeBossOriginal('speedDrain', 1);
+      if (bossEffectTimeouts.has('rushModeDropInterval')) state.dropInterval = consumeBossOriginal('rushModeDropInterval', state.dropInterval);
+      
+      clearPendingTimeouts();
+
       // 触发关卡完成
       if (levelCompleteCallback) {
         levelCompleteCallback(state);
@@ -329,10 +451,36 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
   }
 
   function gameOver() {
-    state.isGameOver = true;
-    stopLoop();
-    playSound('gameOver');
-    renderer.showGameOver(state);
+    // 如果有死亡免疫（堡垒护盾等），清空顶部3行后继续
+    if (state.deathImmune) {
+      for (let r = 0; r < 3 && r < state.board.length; r++) {
+        state.board[r] = Array(state.board[0].length).fill(null);
+      }
+      state.currentPiece = takeNextPiece();
+      return;
+    }
+
+    // 扣除生命
+    state.lives -= 1;
+
+    if (state.lives > 0) {
+      // 还有命：暂停游戏，通知外部显示失败/重试界面
+      stopLoop();
+      playSound('damage');
+      if (onDeath) {
+        onDeath(state);
+      }
+    } else {
+      // 生命耗尽：真正的游戏结束
+      state.isGameOver = true;
+      stopLoop();
+      playSound('gameOver');
+      if (onDeath) {
+        onDeath(state);
+      } else {
+        renderer.showGameOver(state);
+      }
+    }
   }
 
   function startGame() {
@@ -362,7 +510,7 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
     renderer.drawNextPiece(state);
     renderer.drawHoldPiece(state);
     renderer.renderItemSlots(state);
-    renderer.renderJokerSlots(state);
+    renderer.renderResonanceSlots(state);
     renderer.draw(state);
 
     startLoop();
@@ -404,11 +552,13 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
   }
 
   function softDrop() {
-    if (collision(state, state.currentPiece, 0, 1)) {
+    const { dx, dy } = getGravityVector();
+    if (collision(state, state.currentPiece, dx, dy)) {
       startLock();
       return false;
     }
-    state.currentPiece.y++;
+    state.currentPiece.x += dx;
+    state.currentPiece.y += dy;
     state.score += 1 * (state.scoreMultiplier || 1);
     renderer.updateStats(state);
     resetLock();
@@ -422,8 +572,10 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
       return;
     }
 
-    while (!collision(state, state.currentPiece, 0, 1)) {
-      state.currentPiece.y++;
+    const { dx, dy } = getGravityVector();
+    while (!collision(state, state.currentPiece, dx, dy)) {
+      state.currentPiece.x += dx;
+      state.currentPiece.y += dy;
       state.score += (2 * (state.hardDropMultiplier || 1)) + (state.hardDropBonus || 0);
     }
     renderer.updateStats(state);
@@ -553,17 +705,21 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
 
     // 处理下落速度变化
     if (skillResult.dropInterval) {
-      const originalInterval = state.dropInterval;
+      rememberBossOriginal('dropInterval', state.dropInterval);
       state.dropInterval = skillResult.dropInterval;
-      // 技能持续后恢复
-      scheduleTimeout(() => {
-        state.dropInterval = originalInterval;
+      scheduleBossEffectReset('dropInterval', () => {
+        state.dropInterval = consumeBossOriginal('dropInterval', state.dropInterval);
       }, skillResult.duration || 10000);
     }
 
     // 处理传送效果
     if (skillResult.teleportX !== undefined && state.currentPiece) {
-      state.currentPiece.x = skillResult.teleportX;
+      const maxX = 10 - state.currentPiece.shape[0].length;
+      const clampedX = Math.max(0, Math.min(maxX, skillResult.teleportX));
+      const deltaX = clampedX - state.currentPiece.x;
+      if (!collision(state, state.currentPiece, deltaX, 0)) {
+        state.currentPiece.x = clampedX;
+      }
     }
 
     // 处理震动效果（随机移动）
@@ -574,20 +730,20 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
       }
     }
 
-    // 处理时间冻结（暂停当前方块）
+    // 处理时间冻结（暂停当前方块及其输入）
     if (skillResult.freezePiece) {
-      state.isPaused = true;
-      scheduleTimeout(() => {
-        state.isPaused = false;
+      state.bossFrozen = true;
+      scheduleBossEffectReset('freezePiece', () => {
+        state.bossFrozen = false;
       }, skillResult.duration || 5000);
     }
 
     // 处理锁定延迟变化
     if (skillResult.lockDelayMultiplier) {
-      // 锁定延迟在 updateLock 中使用，这里可以添加状态标记
+      rememberBossOriginal('lockDelayMultiplier', state.lockDelayMultiplier || 1);
       state.lockDelayMultiplier = skillResult.lockDelayMultiplier;
-      scheduleTimeout(() => {
-        state.lockDelayMultiplier = 1;
+      scheduleBossEffectReset('lockDelayMultiplier', () => {
+        state.lockDelayMultiplier = consumeBossOriginal('lockDelayMultiplier', 1);
       }, skillResult.duration || 8000);
     }
 
@@ -602,36 +758,73 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
     if (skillResult.previewBlocked) {
       state.previewBlocked = true;
       renderer.drawNextPiece(state);
-      scheduleTimeout(() => {
+      scheduleBossEffectReset('previewBlocked', () => {
         state.previewBlocked = false;
         renderer.drawNextPiece(state);
       }, skillResult.duration || 12000);
     }
 
     if (skillResult.lockDelay) {
-      const originalDelayMultiplier = state.lockDelayMultiplier || 1;
+      rememberBossOriginal('lockDelay', state.lockDelayMultiplier || 1);
       state.lockDelayMultiplier = skillResult.lockDelay / LOCK_DELAY;
-      scheduleTimeout(() => {
-        state.lockDelayMultiplier = originalDelayMultiplier;
+      scheduleBossEffectReset('lockDelay', () => {
+        state.lockDelayMultiplier = consumeBossOriginal('lockDelay', 1);
       }, skillResult.duration || 8000);
     }
 
     if (skillResult.duration && skillResult.name === 'holdLock') {
-      scheduleTimeout(() => {
+      scheduleBossEffectReset('holdLock', () => {
         state.holdLocked = false;
       }, skillResult.duration);
     }
 
     if (skillResult.rushMode) {
-      scheduleTimeout(() => {
+      state.rushMode = true;
+      state.rushModeLinesLeft = skillResult.linesToClear || 5;
+      rememberBossOriginal('rushModeDropInterval', state.dropInterval);
+      state.dropInterval = Math.max(60, Math.floor(state.dropInterval * 0.6));
+      scheduleBossEffectReset('rushMode', () => {
         state.rushMode = false;
+        state.rushModeLinesLeft = 0;
+        state.dropInterval = consumeBossOriginal('rushModeDropInterval', state.dropInterval);
       }, skillResult.duration);
     }
 
     if (skillResult.shiftGravity) {
-      scheduleTimeout(() => {
+      const originalDirection = state.shiftGravityDirection || 0;
+      state.shiftGravityDirection = skillResult.gravityDirection || originalDirection || 1;
+      scheduleBossEffectReset('shiftGravity', () => {
         state.shiftGravity = false;
+        state.shiftGravityDirection = 0;
       }, skillResult.duration);
+    }
+
+    if (skillResult.shrinkWalls) {
+      state.shrinkWalls = true;
+      if (state.currentPiece && collision(state, state.currentPiece)) {
+        const centerX = Math.floor((10 - state.currentPiece.shape[0].length) / 2);
+        if (!collision(state, state.currentPiece, centerX - state.currentPiece.x, 0)) {
+          state.currentPiece.x = centerX;
+        }
+      }
+
+      scheduleBossEffectReset('shrinkWalls', () => {
+        state.shrinkWalls = false;
+      }, skillResult.duration || 12000);
+    }
+
+    if (skillResult.speedMultiplier) {
+      rememberBossOriginal('speedDrain', state.speedMultiplier || 1);
+      state.speedMultiplier = skillResult.speedMultiplier;
+      scheduleBossEffectReset('speedDrain', () => {
+        state.speedMultiplier = consumeBossOriginal('speedDrain', 1);
+      }, skillResult.duration || 10000);
+    }
+
+    if (skillResult.rotations && state.currentPiece) {
+      for (let i = 0; i < skillResult.rotations; i++) {
+        state.currentPiece.tryRotate(state);
+      }
     }
 
     if (skillResult.name === 'holdLock') {
@@ -646,6 +839,8 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
       state.shiftGravity = true;
       renderer.drawNextPiece(state);
     }
+
+    renderer.draw(state);
   }
 
   return {
@@ -661,6 +856,7 @@ export function createGame({ renderer, nextPieceFactory = randomPiece, resetPiec
     resume,
     advanceTime,
     refreshDerivedState,
+    applyBossSkillEffect: handleBossSkillEffects,
     getState,
     setOnLevelComplete,
     render: () => renderer.draw(state),

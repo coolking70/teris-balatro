@@ -1,0 +1,35 @@
+[
+  {
+    "model": "qwen3-coder-next",
+    "latency_s": 6.02,
+    "response_preview": "```js\n--- a/js/game.js\n+++ b/js/game.js\n@@ -13,7 +13,10 @@ function createHarness(deps) {\n \n   function getGravityVector() {\n-    return { dx: 0, dy: 1 };\n+    if (state.shiftGravity) {\n+      return ",
+    "ok": false,
+    "error": "RuntimeError: patch failed: patch: **** malformed patch at line 15: @@ -23,11 +26,11 @@ function createHarness(deps) {"
+  },
+  {
+    "model": "qwen3-coder-plus",
+    "latency_s": 16.15,
+    "response_preview": "```diff\n--- js/game.js\n+++ js/game.js\n@@ -12,7 +12,11 @@\n \n   function getGravityVector() {\n     return { dx: 0, dy: 1 };\n+    // TODO: Apply lateral gravity when shiftGravity is active\n+    if (state",
+    "ok": false,
+    "error": "RuntimeError: patch failed: patch: **** malformed patch at line 15: @@ -30,8 +34,10 @@"
+  },
+  {
+    "model": "qwen3-max-2026-01-23",
+    "latency_s": 26.44,
+    "response_preview": "```diff\n--- js/game.js\n+++ js/game.js\n@@ -8,7 +8,10 @@\n \n   function getGravityVector() {\n-    return { dx: 0, dy: 1 };\n+    if (state.shiftGravity) {\n+      return { dx: state.shiftGravityDirection |",
+    "ok": false,
+    "error": "RuntimeError: patch failed: patch: **** malformed patch at line 15: @@ -18,32 +21,54 @@"
+  },
+  {
+    "model": "kimi-k2.5",
+    "latency_s": 28.69,
+    "response_preview": "```diff\n--- a/js/game.js\n+++ b/js/game.js\n@@ -8,7 +8,11 @@ function createHarness(deps) {\n   const scheduleBossEffectReset = deps.scheduleBossEffectReset;\n   const syncPreviewState = deps.syncPreviewS",
+    "ok": false,
+    "error": "RuntimeError: patch failed: patch: **** malformed patch at line 52: @@ -42,35 +52,56 @@ function createHarness(deps) {"
+  },
+  {
+    "model": "glm-4.7",
+    "ok": false,
+    "error": "TimeoutError: The read operation timed out"
+  }
+]

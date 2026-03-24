@@ -54,7 +54,7 @@ export function saveGame(state) {
       levelTarget: state.levelTarget,
       combo: state.combo,
       btb: state.btb,
-      maxJokerSlots: state.maxJokerSlots,
+      maxResonanceSlots: state.maxResonanceSlots,
       buildType: state.buildType,
       speedScore: state.speedScore,
       strategyScore: state.strategyScore,
@@ -72,7 +72,7 @@ export function saveGame(state) {
       energyShards: state.energyShards || 0,
       enhancementEssences: state.enhancementEssences || 0
     },
-    jokers: state.jokers.map(j => ({
+    echoes: state.echoes.map(j => ({
       id: j.id,
       level: j.level || 1
     })),
@@ -102,7 +102,7 @@ export function saveGame(state) {
 /**
  * 加载游戏状态（简化版 - 仅恢复数值状态）
  */
-export function loadGame(state, PieceClass, ITEM_DEFS, createJokerFn) {
+export function loadGame(state, PieceClass, ITEM_DEFS, createEchoFn) {
   try {
     const saved = localStorage.getItem(SAVE_KEY);
     if (!saved) {
@@ -127,7 +127,7 @@ export function loadGame(state, PieceClass, ITEM_DEFS, createJokerFn) {
       state.levelTarget = saveData.run.levelTarget;
       state.combo = saveData.run.combo;
       state.btb = saveData.run.btb;
-      state.maxJokerSlots = saveData.run.maxJokerSlots;
+      state.maxResonanceSlots = saveData.run.maxResonanceSlots;
       state.buildType = saveData.run.buildType || 'balanced';
       state.speedScore = saveData.run.speedScore || 0;
       state.strategyScore = saveData.run.strategyScore || 0;
@@ -146,9 +146,9 @@ export function loadGame(state, PieceClass, ITEM_DEFS, createJokerFn) {
       state.enhancementEssences = saveData.run.enhancementEssences || 0;
     }
     
-    // 恢复小丑卡
-    if (saveData.jokers && Array.isArray(saveData.jokers) && createJokerFn) {
-      state.jokers = saveData.jokers.map(j => createJokerFn(j.id, j.level || 1)).filter(Boolean);
+    // 恢复回响
+    if (saveData.echoes && Array.isArray(saveData.echoes) && createEchoFn) {
+      state.echoes = saveData.echoes.map(j => createEchoFn(j.id, j.level || 1)).filter(Boolean);
     }
     
     // 恢复道具

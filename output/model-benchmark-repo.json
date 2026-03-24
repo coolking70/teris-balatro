@@ -1,0 +1,261 @@
+[
+  {
+    "model": "qwen3.5-plus",
+    "latency_s": 63.97,
+    "response_preview": "{\n  \"skillGravityField\": \"function skillGravityField(state, context = {}) {\\n  const base = context.originalDropInterval || state.dropInterval || 1000;\\n  return {\\n    name: 'gravityField',\\n    mess",
+    "passed": 5,
+    "total": 5,
+    "ok": true,
+    "details": [
+      {
+        "name": "skillGravityField",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillSpeedDrain",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillShrink",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillPatternDisrupt",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "getGravityVector",
+        "ok": true,
+        "error": null
+      }
+    ],
+    "brief": "Five JavaScript functions implementing game skills and gravity logic without state mutation."
+  },
+  {
+    "model": "qwen3-max-2026-01-23",
+    "latency_s": 12.99,
+    "response_preview": "{\n  \"skillGravityField\": \"function skillGravityField(state, context = {}) {\\n  const base = context.originalDropInterval ?? state.dropInterval ?? 1000;\\n  return {\\n    name: 'gravityField',\\n    mess",
+    "passed": 5,
+    "total": 5,
+    "ok": true,
+    "details": [
+      {
+        "name": "skillGravityField",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillSpeedDrain",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillShrink",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillPatternDisrupt",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "getGravityVector",
+        "ok": true,
+        "error": null
+      }
+    ],
+    "brief": "Implemented five standalone JavaScript functions for a Tetris-like game's skill system and gravity logic as per the given specifications."
+  },
+  {
+    "model": "qwen3-coder-next",
+    "latency_s": 2.18,
+    "response_preview": "{\n  \"skillGravityField\": \"function skillGravityField(state, context = {}) {\\n  const base = context.originalDropInterval ?? state.dropInterval ?? 1000;\\n  return {\\n    name: 'gravityField',\\n    mess",
+    "passed": 5,
+    "total": 5,
+    "ok": true,
+    "details": [
+      {
+        "name": "skillGravityField",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillSpeedDrain",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillShrink",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillPatternDisrupt",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "getGravityVector",
+        "ok": true,
+        "error": null
+      }
+    ],
+    "brief": ""
+  },
+  {
+    "model": "qwen3-coder-plus",
+    "latency_s": 7.56,
+    "response_preview": "{\n  \"skillGravityField\": \"function skillGravityField(state, context = {}) {\\n  const baseInterval = context.originalDropInterval || state.dropInterval || 1000;\\n  return {\\n    name: 'gravityField',\\n",
+    "passed": 4,
+    "total": 5,
+    "ok": false,
+    "details": [
+      {
+        "name": "skillGravityField",
+        "ok": false,
+        "error": "base is not defined"
+      },
+      {
+        "name": "skillSpeedDrain",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillShrink",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillPatternDisrupt",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "getGravityVector",
+        "ok": true,
+        "error": null
+      }
+    ],
+    "brief": ""
+  },
+  {
+    "model": "glm-5",
+    "latency_s": 35.07,
+    "response_preview": "```json\n{\n  \"skillGravityField\": \"function skillGravityField(state, context = {}) {\\n  const base = context.originalDropInterval ?? state.dropInterval ?? 1000;\\n  return {\\n    name: 'gravityField',\\n",
+    "ok": false,
+    "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"
+  },
+  {
+    "model": "glm-4.7",
+    "latency_s": 27.79,
+    "response_preview": "{\n  \"skillGravityField\": \"function skillGravityField(state, context = {}) {\\n  const base = context.originalDropInterval || state.dropInterval || 1000;\\n  return {\\n    name: 'gravityField',\\n    mess",
+    "passed": 5,
+    "total": 5,
+    "ok": true,
+    "details": [
+      {
+        "name": "skillGravityField",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillSpeedDrain",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillShrink",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillPatternDisrupt",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "getGravityVector",
+        "ok": true,
+        "error": null
+      }
+    ],
+    "brief": "Implemented five skill functions: gravityField (increases drop speed), speedDrain (reduces speed multiplier), shrink (shrinks walls), patternDisrupt (randomizes piece rotation), and getGravityVector (returns gravity direction)."
+  },
+  {
+    "model": "kimi-k2.5",
+    "latency_s": 14.28,
+    "response_preview": "{\"skillGravityField\":\"function skillGravityField(state, context = {}) {\\n  const base = context.originalDropInterval !== undefined ? context.originalDropInterval : (state.dropInterval !== undefined ? ",
+    "passed": 5,
+    "total": 5,
+    "ok": true,
+    "details": [
+      {
+        "name": "skillGravityField",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillSpeedDrain",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillShrink",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillPatternDisrupt",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "getGravityVector",
+        "ok": true,
+        "error": null
+      }
+    ],
+    "brief": "Implemented five standalone JavaScript functions for game skill effects: skillGravityField calculates reduced drop interval from context/state, skillSpeedDrain halves speed multiplier with preservation of original value, skillShrink returns wall shrink effect, skillPatternDisrupt returns random rotation count when piece exists, and getGravityVector returns shifted or normal gravity direction vectors."
+  },
+  {
+    "model": "MiniMax-M2.5",
+    "latency_s": 50.25,
+    "response_preview": "{\"skillGravityField\":\"function skillGravityField(state, context = {}) {\\n  const base = context.originalDropInterval !== undefined ? context.originalDropInterval : (state.dropInterval !== undefined ? ",
+    "passed": 4,
+    "total": 5,
+    "ok": false,
+    "details": [
+      {
+        "name": "skillGravityField",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillSpeedDrain",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillShrink",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "skillPatternDisrupt",
+        "ok": true,
+        "error": null
+      },
+      {
+        "name": "getGravityVector",
+        "ok": false,
+        "error": "wrong gravity vector"
+      }
+    ],
+    "brief": "Implements five skill functions that modify game state for gravity, speed, shrink, pattern disruption, and gravity vector calculations."
+  }
+]

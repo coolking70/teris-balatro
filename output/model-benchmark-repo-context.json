@@ -1,0 +1,207 @@
+[
+  {
+    "model": "qwen3.5-plus",
+    "ok": false,
+    "error": "TimeoutError: The read operation timed out"
+  },
+  {
+    "model": "qwen3-max-2026-01-23",
+    "ok": false,
+    "error": "TimeoutError: The read operation timed out"
+  },
+  {
+    "model": "qwen3-coder-next",
+    "latency_s": 6.08,
+    "passed": 3,
+    "total": 10,
+    "ok": false,
+    "details": [
+      {
+        "name": "compile",
+        "ok": true,
+        "error": "missing functions"
+      },
+      {
+        "name": "getGravityVector",
+        "ok": true,
+        "error": "wrong gravity vector"
+      },
+      {
+        "name": "shiftGravity",
+        "ok": false,
+        "error": "setTimeout is not defined"
+      },
+      {
+        "name": "rushMode",
+        "ok": false,
+        "error": "setTimeout is not defined"
+      },
+      {
+        "name": "holdLock",
+        "ok": false,
+        "error": "setTimeout is not defined"
+      },
+      {
+        "name": "dropInterval",
+        "ok": false,
+        "error": "dropInterval not restored"
+      },
+      {
+        "name": "speedDrain",
+        "ok": false,
+        "error": "speedMultiplier not restored"
+      },
+      {
+        "name": "teleportClamp",
+        "ok": false,
+        "error": "collision.checkCollision is not a function"
+      },
+      {
+        "name": "rotations",
+        "ok": true,
+        "error": "did not rotate 3 times"
+      },
+      {
+        "name": "changeNextPiece",
+        "ok": false,
+        "error": "preview not updated"
+      }
+    ],
+    "brief": "Implements gravity vector retrieval and comprehensive boss skill effect handling including drop interval manipulation, piece movement, freezing, lock delay changes, next piece manipulation, preview blocking, hold locking, rush mode, gravity shifting, speed multiplier, and rotation effects."
+  },
+  {
+    "model": "qwen3-coder-plus",
+    "latency_s": 13.11,
+    "passed": 4,
+    "total": 10,
+    "ok": false,
+    "details": [
+      {
+        "name": "compile",
+        "ok": true,
+        "error": "missing functions"
+      },
+      {
+        "name": "getGravityVector",
+        "ok": true,
+        "error": "wrong gravity vector"
+      },
+      {
+        "name": "shiftGravity",
+        "ok": false,
+        "error": "shiftGravity not applied/restored"
+      },
+      {
+        "name": "rushMode",
+        "ok": false,
+        "error": "rushMode not applied/restored"
+      },
+      {
+        "name": "holdLock",
+        "ok": false,
+        "error": "holdLock not applied/restored"
+      },
+      {
+        "name": "dropInterval",
+        "ok": false,
+        "error": "dropInterval not restored"
+      },
+      {
+        "name": "speedDrain",
+        "ok": false,
+        "error": "speedMultiplier not restored"
+      },
+      {
+        "name": "teleportClamp",
+        "ok": false,
+        "error": "collision.checkPosition is not a function"
+      },
+      {
+        "name": "rotations",
+        "ok": true,
+        "error": "did not rotate 3 times"
+      },
+      {
+        "name": "changeNextPiece",
+        "ok": true,
+        "error": "preview not updated"
+      }
+    ],
+    "brief": "Fixed gravity vector calculation and enhanced boss skill effects handling with proper state management, collision checks, and effect restoration."
+  },
+  {
+    "model": "glm-5",
+    "ok": false,
+    "error": "TimeoutError: The read operation timed out"
+  },
+  {
+    "model": "glm-4.7",
+    "ok": false,
+    "error": "TimeoutError: The read operation timed out"
+  },
+  {
+    "model": "kimi-k2.5",
+    "latency_s": 31.0,
+    "passed": 4,
+    "total": 10,
+    "ok": false,
+    "details": [
+      {
+        "name": "compile",
+        "ok": true,
+        "error": "missing functions"
+      },
+      {
+        "name": "getGravityVector",
+        "ok": true,
+        "error": "wrong gravity vector"
+      },
+      {
+        "name": "shiftGravity",
+        "ok": false,
+        "error": "setTimeout is not defined"
+      },
+      {
+        "name": "rushMode",
+        "ok": false,
+        "error": "setTimeout is not defined"
+      },
+      {
+        "name": "holdLock",
+        "ok": false,
+        "error": "holdLock not applied/restored"
+      },
+      {
+        "name": "dropInterval",
+        "ok": false,
+        "error": "cb is not a function"
+      },
+      {
+        "name": "speedDrain",
+        "ok": false,
+        "error": "speedMultiplier not restored"
+      },
+      {
+        "name": "teleportClamp",
+        "ok": false,
+        "error": "Cannot read properties of undefined (reading '0')"
+      },
+      {
+        "name": "rotations",
+        "ok": true,
+        "error": "did not rotate 3 times"
+      },
+      {
+        "name": "changeNextPiece",
+        "ok": true,
+        "error": "preview not updated"
+      }
+    ],
+    "brief": "Implemented getGravityVector to return shifted or normal gravity vectors. Implemented handleBossSkillEffects with all specified behaviors: dropInterval modification with restore, teleportX with collision-safe clamping, horizontal movement, freezePiece pause toggle, lockDelayMultiplier and lockDelay conversion, next piece replacement, preview blocking with redraw, holdLock skill, rushMode with drop interval reduction and line tracking, shiftGravity with direction, speedMultiplier, and rotation calls. All effects properly remember/restore original values and schedule timeouts where needed."
+  },
+  {
+    "model": "MiniMax-M2.5",
+    "ok": false,
+    "error": "TimeoutError: The read operation timed out"
+  }
+]

@@ -432,6 +432,58 @@ export function createAnimationManager(options = {}) {
     state.lastClearTime = 0;
   }
 
+  /**
+   * 播放金币飞行动画
+   * @param {Array} coords - 方块坐标集合
+   * @param {number} totalGold - 获取的金币总数（主要控制特效华丽度或最后漂浮的加减字）
+   */
+  function playGoldFlight(coords, totalGold) {
+    const goldCounter = document.getElementById('gold');
+    if (!goldCounter || !coords || coords.length === 0) return;
+    
+    const goldRect = goldCounter.getBoundingClientRect();
+    const targetX = goldRect.left + goldRect.width / 2;
+    const targetY = goldRect.top + goldRect.height / 2;
+    const canvasRect = ctx.canvas.getBoundingClientRect();
+    
+    // 控制生成的金币数量，避免过多导致卡顿
+    const spawnCount = Math.min(coords.length, 15);
+    
+    for (let i = 0; i < spawnCount; i++) {
+      const coord = coords[i];
+      const startX = canvasRect.left + (coord.x * (canvasRect.width / 300));
+      const startY = canvasRect.top + (coord.y * (canvasRect.height / 600));
+      
+      const coin = document.createElement('div');
+      coin.textContent = '+1';
+      coin.style.position = 'fixed';
+      coin.style.zIndex = '9999';
+      coin.style.pointerEvents = 'none';
+      coin.style.fontSize = '20px';
+      coin.style.fontWeight = 'bold';
+      coin.style.color = '#f1c40f';
+      coin.style.textShadow = '0 0 8px rgba(241, 196, 15, 0.6)';
+      coin.style.left = startX + 'px';
+      coin.style.top = startY + 'px';
+      coin.style.transform = 'translate(-50%, -50%)';
+      document.body.appendChild(coin);
+      
+      const duration = 600 + Math.random() * 400; // 600-1000ms
+      
+      coin.animate([
+        { left: startX + 'px', top: startY + 'px', transform: 'translate(-50%, -50%) scale(0.5)', opacity: 0 },
+        { transform: 'translate(-50%, -50%) scale(1.2)', opacity: 1, offset: 0.2 },
+        { left: targetX + 'px', top: targetY + 'px', transform: 'translate(-50%, -50%) scale(0.6)', opacity: 0.8 }
+      ], {
+        duration: duration,
+        easing: 'cubic-bezier(0.25, 0.1, 0.25, 1)',
+        fill: 'forwards'
+      });
+      
+      setTimeout(() => coin.remove(), duration);
+    }
+  }
+
   return {
     playLineClear,
     playComboAnimation,
@@ -439,6 +491,7 @@ export function createAnimationManager(options = {}) {
     playTSpinAnimation,
     playPerfectClearAnimation,
     playLevelUpAnimation,
+    playGoldFlight,
     showFloatingText,
     update,
     draw,

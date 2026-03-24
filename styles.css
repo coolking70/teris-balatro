@@ -330,6 +330,12 @@ body {
   padding: 8px;
 }
 
+.game-container.modal-open #gameCanvas,
+.game-container.modal-open #animationOverlay {
+  pointer-events: none;
+  filter: saturate(0.82) brightness(0.92);
+}
+
 .game-board-content.assembly-active::after {
   content: '';
   position: absolute;
@@ -458,7 +464,7 @@ body {
   min-width: 150px;
 }
 
-.game-container.compact-layout #panel-joker,
+.game-container.compact-layout #panel-echo,
 .game-container.compact-layout #panel-items,
 .game-container.compact-layout #panel-controls,
 .game-container.compact-layout #panel-game-controls {
@@ -603,7 +609,7 @@ body {
 #panel-level { left: 220px; top: 200px; width: 180px; }
 
 /* 第3列 - 中间（游戏区域两侧） */
-#panel-joker { left: 420px; top: 20px; width: 200px; height: 280px; }
+#panel-echo { left: 420px; top: 20px; width: 200px; height: 280px; }
 #panel-items { right: 420px; top: 20px; width: 200px; height: 280px; }
 
 /* 第4列 - 右侧 */
@@ -619,7 +625,7 @@ body {
   #panel-next { left: 30px; top: 240px; width: 200px; }
   #panel-stats { left: 260px; top: 30px; width: 200px; }
   #panel-level { left: 260px; top: 240px; width: 200px; }
-  #panel-joker { left: 490px; top: 30px; width: 220px; height: 300px; }
+  #panel-echo { left: 490px; top: 30px; width: 220px; height: 300px; }
   #panel-items { right: 490px; top: 30px; width: 220px; height: 300px; }
   #panel-controls { right: 260px; top: 30px; width: 200px; }
   #panel-game-controls { right: 30px; top: 30px; width: 200px; }
@@ -631,7 +637,7 @@ body {
   #panel-next { left: 50px; top: 280px; width: 220px; }
   #panel-stats { left: 300px; top: 50px; width: 220px; }
   #panel-level { left: 300px; top: 280px; width: 220px; }
-  #panel-joker { left: 550px; top: 50px; width: 240px; height: 320px; }
+  #panel-echo { left: 550px; top: 50px; width: 240px; height: 320px; }
   #panel-items { right: 550px; top: 50px; width: 240px; height: 320px; }
   #panel-controls { right: 300px; top: 50px; width: 220px; }
   #panel-game-controls { right: 50px; top: 50px; width: 220px; }
@@ -723,6 +729,11 @@ body {
   color: #95a5a6;
 }
 
+.build-display.defense .stat-value {
+  color: #4a90e2;
+  text-shadow: 0 0 10px rgba(74, 144, 226, 0.5);
+}
+
 /* 生命显示样式 */
 #lives {
   font-size: 14px;
@@ -740,8 +751,18 @@ body {
   background: #0a0a1a;
   border-radius: 8px;
   border: 2px solid rgba(74, 158, 255, 0.3);
-  width: 100%;
+  width: auto;
+  max-width: 120px;
   height: auto;
+  margin: 0 auto;
+  display: block;
+}
+
+#panel-next .panel-content,
+#panel-hold .panel-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 @media (max-width: 720px) {
@@ -892,6 +913,72 @@ body {
   min-width: 180px;
   max-width: min(88%, 280px);
   pointer-events: none;
+}
+
+.boss-status-hud {
+  position: absolute;
+  top: 72px;
+  right: 12px;
+  max-width: min(42%, 180px);
+  background: rgba(8, 12, 22, 0.9);
+  border: 1px solid rgba(74, 158, 255, 0.35);
+  border-radius: 12px;
+  padding: 8px 10px;
+  z-index: 22;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+}
+
+.boss-status-title {
+  color: #8ecbff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin-bottom: 6px;
+}
+
+.boss-status-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.boss-status-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1;
+  background: rgba(255, 255, 255, 0.06);
+  color: #eef8ff;
+}
+
+.boss-status-chip.gravity {
+  border: 1px solid rgba(86, 181, 255, 0.45);
+  color: #8ed0ff;
+}
+
+.boss-status-chip.rush {
+  border: 1px solid rgba(255, 120, 120, 0.45);
+  color: #ffb0b0;
+}
+
+.boss-status-chip.preview {
+  border: 1px solid rgba(155, 89, 255, 0.45);
+  color: #d8b6ff;
+}
+
+.boss-status-chip.hold {
+  border: 1px solid rgba(255, 196, 94, 0.45);
+  color: #ffd98f;
+}
+
+.boss-status-chip.time {
+  border: 1px solid rgba(106, 255, 198, 0.45);
+  color: #a7ffe2;
 }
 
 .assembly-hud {
@@ -1165,8 +1252,23 @@ body {
   flex-direction: column;
   gap: 10px;
   margin-bottom: 20px;
-  max-height: 300px;
-  overflow-y: auto;
+  max-height: none;
+  overflow: visible;
+}
+
+.shop-section {
+  text-align: left;
+}
+
+.shop-section-title {
+  color: #8ed0ff;
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.shop-items.owned-items {
+  max-height: none;
 }
 
 .shop-item {
@@ -1198,6 +1300,23 @@ body {
   font-weight: bold;
 }
 
+.shop-item-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.shop-item.empty {
+  justify-content: center;
+  color: #708090;
+  font-size: 13px;
+}
+
+.shop-item-sell {
+  color: #7dffbd;
+}
+
 .shop-item button {
   padding: 8px 15px;
   background: rgba(74, 158, 255, 0.3);
@@ -1210,6 +1329,15 @@ body {
 
 .shop-item button:hover:not(:disabled) {
   background: rgba(74, 158, 255, 0.5);
+}
+
+.shop-item button.sell-btn {
+  background: rgba(57, 199, 139, 0.22);
+  border-color: rgba(87, 255, 182, 0.7);
+}
+
+.shop-item button.sell-btn:hover:not(:disabled) {
+  background: rgba(57, 199, 139, 0.38);
 }
 
 .shop-item button:disabled {
@@ -1240,14 +1368,14 @@ body {
   font-size: 16px;
 }
 
-/* ==================== 小丑卡槽样式 ==================== */
-.joker-slots {
+/* ==================== 回响槽样式 ==================== */
+.echo-slots {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.joker-slot {
+.echo-slot {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1258,13 +1386,13 @@ body {
   transition: all 0.2s;
 }
 
-.joker-slot:hover {
+.echo-slot:hover {
   background: linear-gradient(135deg, rgba(155, 89, 182, 0.3) 0%, rgba(142, 68, 173, 0.2) 100%);
   border-color: rgba(155, 89, 182, 0.5);
   transform: translateX(3px);
 }
 
-.joker-slot .joker-icon {
+.echo-slot .echo-icon {
   width: 28px;
   height: 28px;
   display: flex;
@@ -1275,13 +1403,13 @@ body {
   border-radius: 6px;
 }
 
-.joker-slot .joker-info {
+.echo-slot .echo-info {
   flex: 1;
   text-align: left;
   min-width: 0;
 }
 
-.joker-slot .joker-name {
+.echo-slot .echo-name {
   color: #fff;
   font-size: 12px;
   font-weight: bold;
@@ -1290,7 +1418,7 @@ body {
   text-overflow: ellipsis;
 }
 
-.joker-slot .joker-desc {
+.echo-slot .echo-desc {
   color: #aaa;
   font-size: 9px;
   white-space: nowrap;
@@ -1298,7 +1426,7 @@ body {
   text-overflow: ellipsis;
 }
 
-.joker-slot .joker-level {
+.echo-slot .echo-level {
   color: #f1c40f;
   font-weight: bold;
   font-size: 10px;
@@ -1307,17 +1435,17 @@ body {
   border-radius: 4px;
 }
 
-.joker-slot.empty {
+.echo-slot.empty {
   opacity: 0.4;
   background: rgba(255, 255, 255, 0.05);
   border-color: rgba(255, 255, 255, 0.1);
 }
 
-.joker-slot.empty .joker-icon {
+.echo-slot.empty .echo-icon {
   background: rgba(255, 255, 255, 0.1);
 }
 
-.joker-slot.empty .joker-name {
+.echo-slot.empty .echo-name {
   color: #666;
   font-weight: normal;
 }
@@ -2044,22 +2172,22 @@ body {
     height: 80px;
   }
   
-  .joker-slot {
+  .echo-slot {
     padding: 6px 8px;
     gap: 6px;
   }
   
-  .joker-slot .joker-icon {
+  .echo-slot .echo-icon {
     width: 24px;
     height: 24px;
     font-size: 14px;
   }
   
-  .joker-slot .joker-name {
+  .echo-slot .echo-name {
     font-size: 11px;
   }
   
-  .joker-slot .joker-desc {
+  .echo-slot .echo-desc {
     font-size: 8px;
   }
   

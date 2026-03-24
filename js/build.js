@@ -5,7 +5,7 @@
 
 // 流派配置
 export const BUILD_CONFIG = {
-  // 速攻流卡牌ID列表
+  // 速攻流回响ID列表
   speedCards: [
     'speedster',
     'lightningCombo',
@@ -15,7 +15,7 @@ export const BUILD_CONFIG = {
     'speedDemon'
   ],
   
-  // 策略流卡牌ID列表
+  // 策略流回响ID列表
   strategyCards: [
     'strategist',
     'layoutMaster',
@@ -23,6 +23,16 @@ export const BUILD_CONFIG = {
     'deepThinker',
     'assemblyMaster',
     'perfectPlanner'
+  ],
+  
+  // 防御流回响ID列表
+  defenseCards: [
+    'fortressEcho',
+    'balanceHarmony',
+    'tideKeeper',
+    'endurancePulse',
+    'stoneHeart',
+    'lowProfile'
   ],
   
   // 速攻流道具ID列表
@@ -41,6 +51,14 @@ export const BUILD_CONFIG = {
     'holdExtender',
     'tSpinHelper',
     'assemblyStarter'
+  ],
+  
+  // 防御流道具ID列表
+  defenseItems: [
+    'stabilityCore',
+    'heightGuard',
+    'patienceGem',
+    'fortressShield'
   ],
   
   // 稀有度分数
@@ -83,18 +101,22 @@ export const BUILD_CONFIG = {
 export function calculateBuildScores(state) {
   let speedScore = 0;
   let strategyScore = 0;
+  let defenseScore = 0;
   
-  // 计算小丑卡分数
-  if (state.jokers && state.jokers.length > 0) {
-    state.jokers.forEach(joker => {
-      const rarityScore = BUILD_CONFIG.rarityScores[joker.rarity] || 1;
-      const levelBonus = joker.level || 1;
+  // 计算回响分数
+  if (state.echoes && state.echoes.length > 0) {
+    state.echoes.forEach(echo => {
+      const rarityScore = BUILD_CONFIG.rarityScores[echo.rarity] || 1;
+      const levelBonus = echo.level || 1;
       
-      if (BUILD_CONFIG.speedCards.includes(joker.id)) {
+      if (BUILD_CONFIG.speedCards.includes(echo.id)) {
         speedScore += rarityScore * levelBonus;
       }
-      if (BUILD_CONFIG.strategyCards.includes(joker.id)) {
+      if (BUILD_CONFIG.strategyCards.includes(echo.id)) {
         strategyScore += rarityScore * levelBonus;
+      }
+      if (BUILD_CONFIG.defenseCards.includes(echo.id)) {
+        defenseScore += rarityScore * levelBonus;
       }
     });
   }
@@ -108,10 +130,13 @@ export function calculateBuildScores(state) {
       if (BUILD_CONFIG.strategyItems.includes(item.id)) {
         strategyScore += 1;
       }
+      if (BUILD_CONFIG.defenseItems.includes(item.id)) {
+        defenseScore += 1;
+      }
     });
   }
   
-  return { speedScore, strategyScore };
+  return { speedScore, strategyScore, defenseScore };
 }
 
 /**
@@ -120,13 +145,18 @@ export function calculateBuildScores(state) {
  * @returns {string} 'speed' | 'strategy' | 'balanced'
  */
 export function detectBuildType(state) {
-  const { speedScore, strategyScore } = calculateBuildScores(state);
+  const { speedScore, strategyScore, defenseScore } = calculateBuildScores(state);
   const threshold = BUILD_CONFIG.buildThreshold;
+  const maxScore = Math.max(speedScore, strategyScore, defenseScore);
   
-  if (speedScore > strategyScore * threshold) {
+  if (maxScore === 0) return 'balanced';
+  
+  if (speedScore === maxScore && speedScore > strategyScore * threshold && speedScore > defenseScore * threshold) {
     return 'speed';
-  } else if (strategyScore > speedScore * threshold) {
+  } else if (strategyScore === maxScore && strategyScore > speedScore * threshold && strategyScore > defenseScore * threshold) {
     return 'strategy';
+  } else if (defenseScore === maxScore && defenseScore > speedScore * threshold && defenseScore > strategyScore * threshold) {
+    return 'defense';
   }
   return 'balanced';
 }
@@ -181,9 +211,10 @@ export function applyBuildEffects(state) {
   const buildType = detectBuildType(state);
   state.buildType = buildType;
   
-  const { speedScore, strategyScore } = calculateBuildScores(state);
+  const { speedScore, strategyScore, defenseScore } = calculateBuildScores(state);
   state.speedScore = speedScore;
   state.strategyScore = strategyScore;
+  state.defenseScore = defenseScore;
   
   // 重置流派效果
   state.speedMultiplier = 1.0;
@@ -191,6 +222,8 @@ export function applyBuildEffects(state) {
   state.extraPreviewSlots = 0;
   state.extraHoldSlots = 0;
   state.relaxedClear = 0;
+  state.defenseHeightThreshold = 0;
+  state.defenseDropSlowdown = 1.0;
   
   switch (buildType) {
     case 'speed':
@@ -210,6 +243,12 @@ export function applyBuildEffects(state) {
       state.thinkTimeMultiplier = 1 + (strategyScore * 0.1);
       state.extraPreviewSlots = Math.floor(strategyScore / 3);
       state.extraHoldSlots = Math.floor(strategyScore / 4);
+      break;
+      
+    case 'defense':
+      // 防御流效果：降低下落速度，根据棋盘高度提供收益
+      state.defenseDropSlowdown = 1 + (defenseScore * 0.08); // 速度减慢
+      state.defenseHeightThreshold = 8 + Math.floor(defenseScore / 2); // 安全线
       break;
       
     default:
@@ -347,6 +386,12 @@ export function getBuildDescription(buildType) {
       icon: '🧠',
       color: '#4ecdc4'
     },
+    defense: {
+      name: '防御流',
+      description: '稳扎稳打，以不变应万变',
+      icon: '🛡️',
+      color: '#4a90e2'
+    },
     balanced: {
       name: '平衡流',
       description: '均衡发展，适应各种情况',
@@ -366,11 +411,14 @@ export function initBuildSystem(state) {
   state.buildType = 'balanced';
   state.speedScore = 0;
   state.strategyScore = 0;
+  state.defenseScore = 0;
   state.speedMultiplier = 1.0;
   state.thinkTimeMultiplier = 1.0;
   state.extraPreviewSlots = 0;
   state.extraHoldSlots = 0;
   state.relaxedClear = 0;
+  state.defenseHeightThreshold = 0;
+  state.defenseDropSlowdown = 1.0;
   state.assemblyMode = false;
   state.assembledPieces = [];
   state.gravityPaused = false;

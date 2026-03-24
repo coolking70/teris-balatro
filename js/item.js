@@ -21,30 +21,19 @@ export const ITEM_DEFINITIONS = {
   bomb: {
     id: 'bomb',
     name: '方块炸弹',
-    type: 'consumable',
+    type: 'active',
     rarity: 'common',
-    description: '消除 3x3 范围内的方块',
+    description: '将当前方块变为炸弹，落地后引爆消除周围方块',
     icon: '💣',
-    use: (state, targetX, targetY) => {
-      const size = config.item.bomb.size;
-      const halfSize = Math.floor(size / 2);
-      let destroyed = 0;
-      
-      for (let r = targetY - halfSize; r <= targetY + halfSize; r++) {
-        for (let c = targetX - halfSize; c <= targetX + halfSize; c++) {
-          if (r >= 0 && r < state.board.length && c >= 0 && c < state.board[0].length) {
-            if (state.board[r][c] !== null) {
-              state.board[r][c] = null;
-              destroyed++;
-            }
-          }
-        }
+    use: (state) => {
+      if (!state.currentPiece) {
+        return { success: false, message: '没有当前操作的方块' };
       }
       
-      // 下落填补空洞
-      compactBoard(state.board);
+      state.currentPiece.isBomb = true;
+      state.currentPiece.color = '#444444'; // 变成深色/特殊颜色表示炸弹
       
-      return { success: true, message: `炸弹消除了 ${destroyed} 个方块`, destroyed };
+      return { success: true, message: '当前方块已引信激活！' };
     }
   },
   
@@ -97,25 +86,33 @@ export const ITEM_DEFINITIONS = {
     name: '预览扩展',
     type: 'consumable',
     rarity: 'common',
-    description: '显示下 3 个方块',
+    description: '下 20 秒内额外显示 3 个预览方块',
     icon: '👁️',
     use: (state) => {
-      state.extraPreviewCount = (state.extraPreviewCount || 0) + config.item.preview.count;
-      return { success: true, message: '预览扩展已激活', extraCount: config.item.preview.count };
+      const addedPreview = config.item.preview.count || 3;
+      state.extraPreviewCount = (state.extraPreviewCount || 0) + addedPreview;
+      
+      setTimeout(() => {
+        if (state) {
+          state.extraPreviewCount = Math.max(0, (state.extraPreviewCount || 0) - addedPreview);
+        }
+      }, 20000);
+      
+      return { success: true, message: '预览扩展已激活 (持续20秒)', duration: 20000 };
     }
   },
   
   // 被动道具
   slotExpand: {
     id: 'slotExpand',
-    name: '卡槽扩展',
+    name: '共鸣槽扩展',
     type: 'passive',
     rarity: 'uncommon',
-    description: '增加 1 个小丑卡槽',
+    description: '增加 1 个回响槽',
     icon: '🎴',
     onAcquire: (state) => {
-      state.maxJokerSlots += config.item.slotExpand.add;
-      return { success: true, message: '卡槽扩展已生效' };
+      state.maxResonanceSlots += config.item.slotExpand.add;
+      return { success: true, message: '共鸣槽扩展已生效' };
     }
   },
   
@@ -591,6 +588,170 @@ export const ITEM_DEFINITIONS = {
       state.enhancementEssences = (state.enhancementEssences || 0) + 1;
       return { success: true, message: '获得强化精华' };
     }
+  },
+
+  // ========== 防御流专属道具 ==========
+  stabilityCore: {
+    id: 'stabilityCore',
+    name: '稳定核心',
+    type: 'passive',
+    rarity: 'rare',
+    buildType: 'defense',
+    description: '防御流：方块下落速度降低30%',
+    icon: '🔵',
+    onAcquire: (state) => {
+      if (state.buildType !== 'defense') {
+        return { success: false, message: '只有防御流可以使用' };
+      }
+      state.defenseDropSlowdown = (state.defenseDropSlowdown || 1) + 0.3;
+      return { success: true, message: '稳定核心已生效' };
+    }
+  },
+
+  heightGuard: {
+    id: 'heightGuard',
+    name: '高度守卫',
+    type: 'active',
+    rarity: 'rare',
+    buildType: 'defense',
+    description: '防御流：立即消除棋盘最高的2行',
+    icon: '📏',
+    use: (state) => {
+      if (state.buildType !== 'defense') {
+        return { success: false, message: '只有防御流可以使用' };
+      }
+      let cleared = 0;
+      for (let r = 0; r < state.board.length && cleared < 2; r++) {
+        if (state.board[r].some(c => c !== null)) {
+          state.board[r] = Array(state.board[0].length).fill(null);
+          cleared++;
+        }
+      }
+      return { success: true, message: `高度守卫清除了 ${cleared} 行`, cleared };
+    }
+  },
+
+  patienceGem: {
+    id: 'patienceGem',
+    name: '耐心宝石',
+    type: 'active',
+    rarity: 'uncommon',
+    buildType: 'defense',
+    description: '防御流：暂停下落5秒，期间可以自由摆放',
+    icon: '💎',
+    use: (state) => {
+      if (state.buildType !== 'defense') {
+        return { success: false, message: '只有防御流可以使用' };
+      }
+      state.timeStopActive = true;
+      state.timeStopEndTime = Date.now() + 5000;
+      return { success: true, message: '耐心宝石生效！5秒暂停', duration: 5000 };
+    }
+  },
+
+  fortressShield: {
+    id: 'fortressShield',
+    name: '堡垒护盾',
+    type: 'consumable',
+    rarity: 'common',
+    buildType: 'defense',
+    description: '防御流：30秒内锁定不会导致死亡（触顶免疫）',
+    icon: '🛡️',
+    use: (state) => {
+      if (state.buildType !== 'defense') {
+        return { success: false, message: '只有防御流可以使用' };
+      }
+      state.deathImmune = true;
+      setTimeout(() => { state.deathImmune = false; }, 30000);
+      return { success: true, message: '堡垒护盾已激活！30秒死亡免疫', duration: 30000 };
+    }
+  },
+
+  // ========== 新通用道具 ==========
+  chaosOrb: {
+    id: 'chaosOrb',
+    name: '混沌球体',
+    type: 'active',
+    rarity: 'rare',
+    description: '将当前方块随机变为另一种类型',
+    icon: '🌀',
+    use: (state) => {
+      if (!state.currentPiece) {
+        return { success: false, message: '没有当前方块' };
+      }
+      const types = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
+      const current = state.currentPiece.type;
+      const others = types.filter(t => t !== current);
+      const newType = others[Math.floor(Math.random() * others.length)];
+      
+      const newPiece = new Piece(newType);
+      newPiece.x = state.currentPiece.x;
+      newPiece.y = state.currentPiece.y;
+      state.currentPiece = newPiece;
+      
+      return { success: true, message: `方块变成了 ${newType} 型！` };
+    }
+  },
+
+  timeCrystal: {
+    id: 'timeCrystal',
+    name: '时间水晶',
+    type: 'active',
+    rarity: 'legendary',
+    description: '10秒内下落速度降至25%，期间得分翻倍',
+    icon: '⏳',
+    use: (state) => {
+      const origInterval = state.dropInterval;
+      state.dropInterval = origInterval * 4;
+      state.scoreMultiplier = (state.scoreMultiplier || 1) * 2;
+      
+      setTimeout(() => {
+        state.dropInterval = origInterval;
+        state.scoreMultiplier = (state.scoreMultiplier || 2) / 2;
+      }, 10000);
+      
+      return { success: true, message: '时间水晶生效！10秒慢速+双倍得分', duration: 10000 };
+    }
+  },
+
+  gravityAnchor: {
+    id: 'gravityAnchor',
+    name: '重力锚点',
+    type: 'consumable',
+    rarity: 'uncommon',
+    description: '立即将棋盘上所有悬浮方块向下压实',
+    icon: '⚓',
+    use: (state) => {
+      // Use compactBoard logic inline
+      const board = state.board;
+      const cols = board[0].length;
+      let compactedCount = 0;
+      for (let c = 0; c < cols; c++) {
+        const column = [];
+        for (let r = 0; r < board.length; r++) {
+          if (board[r][c] !== null) column.push(board[r][c]);
+        }
+        for (let r = board.length - 1; r >= 0; r--) {
+          const newVal = column.length > 0 ? column.pop() : null;
+          if (board[r][c] !== newVal) compactedCount++;
+          board[r][c] = newVal;
+        }
+      }
+      return { success: true, message: `重力锚点压实了 ${compactedCount} 格方块` };
+    }
+  },
+
+  volatileCore: {
+    id: 'volatileCore',
+    name: '易变核心',
+    type: 'passive',
+    rarity: 'uncommon',
+    description: '每次消四后，随机获得+30%分数或+10金币',
+    icon: '☢️',
+    onAcquire: (state) => {
+      state.volatileCoreActive = true;
+      return { success: true, message: '易变核心已生效' };
+    }
   }
 };
 
@@ -806,7 +967,7 @@ export function generateBuildItemPool(buildType, count = 3) {
 /**
  * 压缩棋盘（消除空洞）
  */
-function compactBoard(board) {
+export function compactBoard(board) {
   const cols = board[0].length;
   
   for (let c = 0; c < cols; c++) {

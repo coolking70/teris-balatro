@@ -1,0 +1,59 @@
+{
+  "gravityField": {
+    "before": 1000,
+    "appliedDropInterval": 333,
+    "after": 1000
+  },
+  "speedDrain": {
+    "before": 4,
+    "appliedSpeedMultiplier": 2,
+    "during": 2,
+    "after": 4
+  },
+  "shrink": {
+    "during": {
+      "leftTop": "wall",
+      "rightTop": "wall",
+      "leftBottom": "wall",
+      "rightBottom": "wall"
+    },
+    "after": {
+      "leftTop": null,
+      "rightTop": null,
+      "leftBottom": "#123456",
+      "rightBottom": "#654321"
+    }
+  },
+  "patternDisrupt": {
+    "before": {
+      "rotation": 0,
+      "x": 4,
+      "y": 0
+    },
+    "appliedRotations": 3,
+    "after": {
+      "rotation": 3,
+      "x": 4,
+      "y": 0
+    }
+  },
+  "gravityShift": {
+    "appliedDirection": 1,
+    "beforeX": 4,
+    "afterX": 5,
+    "active": true
+  },
+  "rushMode": {
+    "appliedLines": 3,
+    "during": {
+      "rushMode": true,
+      "linesLeft": 3,
+      "dropInterval": 600
+    },
+    "after": {
+      "rushMode": false,
+      "linesLeft": 0,
+      "dropInterval": 1000
+    }
+  }
+}

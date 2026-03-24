@@ -40,8 +40,8 @@ export const config = {
     perfectClear: 1000 // 全清固定加分
   },
 
-  // 小丑卡配置
-  joker: {
+  // 回响配置
+  echo: {
     basic: { flatPerLine: 100 },
     combo: { multiplierAdd: 0.2, threshold: 3 },
     tetris: { multiplierAdd: 0.5 },
@@ -55,7 +55,7 @@ export const config = {
       SZ: { multiplierAdd: 0.5 }
     },
     econ: { lifeGold: 5 },
-    // 传奇卡牌配置
+    // 传奇回响配置
     legendary: {
       blockGod: { baseMultiplier: 3, levelBonus: 0.5 },
       timeLord: { pauseCount: 3, thinkTimeBonus: 2.0 },
@@ -73,8 +73,8 @@ export const config = {
       start: 3,
       failPenalty: 1
     },
-    maxJokerSlots: 10,
-    startingJokerSlots: 5
+    maxResonanceSlots: 10,
+    startingResonanceSlots: 5
   },
 
   // Boss 配置
